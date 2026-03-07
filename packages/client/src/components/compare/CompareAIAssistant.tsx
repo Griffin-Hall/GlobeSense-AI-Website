@@ -178,9 +178,7 @@ export function CompareAIAssistant({ destinations, className }: CompareAIAssista
       setError(null);
 
       try {
-        const responseText = isConfigured
-          ? await requestCompareResponse(destinations, message)
-          : buildDemoComparison(destinations, message);
+        const responseText = await requestCompareResponse(destinations, message);
 
         for await (const chunk of streamWords(responseText)) {
           setMessages((previous) =>
@@ -197,7 +195,7 @@ export function CompareAIAssistant({ destinations, className }: CompareAIAssista
         setIsLoading(false);
       }
     },
-    [destinations, input, isConfigured, isLoading],
+    [destinations, input, isLoading],
   );
 
   return (
@@ -215,7 +213,7 @@ export function CompareAIAssistant({ destinations, className }: CompareAIAssista
           </div>
           <div className="hidden sm:inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.03] px-2.5 py-1 text-[11px] text-slate-300">
             <Sparkles className="h-3 w-3 text-voyage-300" />
-            {isConfigured ? PROVIDER_LABELS[config!.provider] : 'Demo Mode'}
+            {isConfigured ? PROVIDER_LABELS[config!.provider] : 'Server Default'}
           </div>
         </div>
       </header>

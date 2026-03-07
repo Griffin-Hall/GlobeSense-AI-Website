@@ -9,9 +9,9 @@ export interface AIConfig {
 const STORAGE_KEY = 'globesense-ai-config';
 
 const DEFAULT_MODELS: Record<AIConfig['provider'], string> = {
-  openai: 'gpt-4o-mini',
+  openai: 'gpt-4.1-nano',
   anthropic: 'claude-sonnet-4-20250514',
-  openrouter: 'openai/gpt-4o-mini',
+  openrouter: 'openai/gpt-4.1-nano',
   gemini: 'gemini-2.0-flash',
   kimi: 'kimi-k2.5',
 };

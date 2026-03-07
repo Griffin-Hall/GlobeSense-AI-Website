@@ -27,7 +27,7 @@ const envSchema = z.object({
   // This takes priority over Ollama if configured
   LLM_API_KEY: z.string().min(1).optional(),
   LLM_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
-  LLM_MODEL: z.string().min(1).default('gpt-4o-mini'),
+  LLM_MODEL: z.string().min(1).default('gpt-4.1-nano'),
   LLM_TIMEOUT_MS: z.coerce.number().default(30000),
   
   // Client
@@ -36,6 +36,12 @@ const envSchema = z.object({
   // Optional: External LLM providers (for future use)
   OPENAI_API_KEY: z.string().min(1).optional(),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
+
+  // Rate limits (per IP)
+  RATE_LIMIT_GENERAL_PER_MIN: z.coerce.number().default(100),
+  RATE_LIMIT_SEARCH_PER_MIN: z.coerce.number().default(10),
+  RATE_LIMIT_AI_PER_MIN: z.coerce.number().default(20),
+  RATE_LIMIT_AI_TEST_PER_MIN: z.coerce.number().default(6),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -49,9 +55,9 @@ try {
   console.log('Environment loaded:', {
     NODE_ENV: env.NODE_ENV,
     PORT: env.PORT,
-    LLM_CONFIGURED: !!env.LLM_API_KEY,
+    LLM_CONFIGURED: !!(env.LLM_API_KEY || env.OPENAI_API_KEY),
     LLM_MODEL: env.LLM_MODEL,
-    OLLAMA_CONFIGURED: !env.LLM_API_KEY, // Will use Ollama as fallback
+    OLLAMA_CONFIGURED: !(env.LLM_API_KEY || env.OPENAI_API_KEY), // Will use Ollama as fallback
     CLIENT_URL: env.CLIENT_URL,
   });
 } catch (error) {

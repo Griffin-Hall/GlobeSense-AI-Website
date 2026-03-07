@@ -9,7 +9,7 @@
  * Configuration via environment variables:
  * - LLM_API_KEY: API key for authentication
  * - LLM_BASE_URL: Base URL for the API (default: https://api.openai.com/v1)
- * - LLM_MODEL: Model name (default: gpt-4o-mini)
+ * - LLM_MODEL: Model name (default: gpt-4.1-nano)
  * - LLM_TIMEOUT_MS: Request timeout (default: 30000)
  */
 
@@ -62,8 +62,8 @@ export class LLMClient {
 
   constructor() {
     this.baseUrl = (env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
-    this.model = env.LLM_MODEL || 'gpt-4o-mini';
-    this.apiKey = env.LLM_API_KEY || '';
+    this.model = env.LLM_MODEL || 'gpt-4.1-nano';
+    this.apiKey = env.LLM_API_KEY || env.OPENAI_API_KEY || '';
     this.timeout = env.LLM_TIMEOUT_MS || 30000;
     this.enabled = !!this.apiKey;
   }

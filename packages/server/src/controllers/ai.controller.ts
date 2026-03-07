@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../utils/logger.js';
+import { env } from '../config/env.js';
 import {
   createCompareAssistantPrompt,
   createDestinationAssistantPrompt,
@@ -34,11 +35,20 @@ interface CompareDestinationInput {
  * Supports OpenAI, Anthropic (via Messages → OpenAI shim), and OpenRouter.
  */
 function buildLLMCall(req: Request) {
-  const apiKey = req.headers['x-ai-api-key'] as string | undefined;
-  const provider = (req.headers['x-ai-provider'] as string) || 'openai';
-  const model = (req.headers['x-ai-model'] as string) || 'gpt-4o-mini';
+  const userApiKey = req.headers['x-ai-api-key'] as string | undefined;
+  const userProvider = (req.headers['x-ai-provider'] as string | undefined)?.toLowerCase();
+  const userModel = req.headers['x-ai-model'] as string | undefined;
 
-  if (!apiKey) throw new Error('No API key provided');
+  const serverApiKey = env.LLM_API_KEY || env.OPENAI_API_KEY;
+  const useUserCredentials = !!userApiKey;
+
+  const provider = useUserCredentials ? (userProvider || 'openai') : 'openai';
+  const model = userModel || (useUserCredentials ? 'gpt-4.1-nano' : env.LLM_MODEL || 'gpt-4.1-nano');
+  const apiKey = useUserCredentials ? userApiKey : serverApiKey;
+
+  if (!apiKey) {
+    throw new Error('No AI key configured. Set LLM_API_KEY on server or send X-AI-API-Key.');
+  }
 
   const baseUrls: Record<string, string> = {
     openai: 'https://api.openai.com/v1',

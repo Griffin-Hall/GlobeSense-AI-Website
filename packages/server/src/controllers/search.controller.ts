@@ -33,7 +33,7 @@ export async function handleSearch(req: Request, res: Response, next: NextFuncti
           query,
           userApiKey,
           userProvider || 'openai',
-          userModel || 'gpt-4o-mini'
+          userModel || 'gpt-4.1-nano'
         );
         
         // Run the matching with the extracted intent

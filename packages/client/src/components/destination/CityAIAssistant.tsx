@@ -30,31 +30,8 @@ const QUICK_PROMPTS = [
 ];
 
 /**
- * DEMO MODE: Simulated AI Responses (used when no API key is configured)
- */
-async function* generateDemoResponse(city: string, country: string, userMessage: string): AsyncGenerator<string> {
-  const responses: Record<string, string> = {
-    'What are the must-see attractions?': `In ${city}, you absolutely cannot miss the iconic landmarks that define this amazing destination. I'd recommend starting with the historic city center, visiting the main cultural museums, and taking a walking tour to discover the local architecture. Don't forget to check out the viewpoint for panoramic views of ${city}!`,
-    'What local food should I try?': `${city} is famous for its incredible culinary scene! You must try the local street food, traditional restaurants in the old town, and the famous dessert that originated here. The night markets also offer amazing authentic experiences with dishes you won't find anywhere else.`,
-    'When is the best time to visit?': `The best time to visit ${city}, ${country} depends on your preferences. Spring (March-May) offers mild weather and blooming landscapes. Summer is great for outdoor activities but can be crowded. Autumn brings beautiful colors, while winter offers unique cultural experiences and fewer tourists.`,
-    'Any hidden gems or local secrets?': `Beyond the tourist spots, ${city} has some incredible hidden gems! Check out the local neighborhoods where residents hang out, the lesser-known viewpoint at sunrise, the secret garden in the old district, and the underground jazz bars that only locals know about.`,
-  };
-
-  const defaultResponse = `That's a great question about ${city}! Based on my knowledge of ${country}, I'd recommend exploring both the popular attractions and venturing into local neighborhoods. The city has a unique character that blends history with modern culture. Would you like specific recommendations for activities, dining, or accommodations?`;
-
-  const response = responses[userMessage] || defaultResponse;
-  const words = response.split(' ');
-  let currentText = '';
-  
-  for (const word of words) {
-    await new Promise(resolve => setTimeout(resolve, 30 + Math.random() * 50));
-    currentText += word + ' ';
-    yield currentText.trim();
-  }
-}
-
-/**
- * REAL AI: Call the server endpoint with user's API key
+ * Calls the server AI endpoint.
+ * If user API headers are present, server uses them; otherwise it uses server defaults.
  */
 async function callAIChat(
   city: string,
@@ -157,35 +134,20 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
     }]);
 
     try {
-      if (isConfigured) {
-        // Real AI call
-        const fullResponse = await callAIChat(city, country, text, {
-          continent, tags, safetyScore, dailyBudgetMid,
-        });
+      const fullResponse = await callAIChat(city, country, text, {
+        continent, tags, safetyScore, dailyBudgetMid,
+      });
 
-        // Stream the response word-by-word for a nice UX
-        for await (const chunk of streamWords(fullResponse)) {
-          setMessages(prev =>
-            prev.map(msg =>
-              msg.id === assistantMessageId
-                ? { ...msg, content: chunk }
-                : msg
-            )
-          );
-          shouldScrollRef.current = true;
-        }
-      } else {
-        // Demo mode
-        for await (const chunk of generateDemoResponse(city, country, text)) {
-          setMessages(prev =>
-            prev.map(msg =>
-              msg.id === assistantMessageId
-                ? { ...msg, content: chunk }
-                : msg
-            )
-          );
-          shouldScrollRef.current = true;
-        }
+      // Stream the response word-by-word for a nice UX
+      for await (const chunk of streamWords(fullResponse)) {
+        setMessages(prev =>
+          prev.map(msg =>
+            msg.id === assistantMessageId
+              ? { ...msg, content: chunk }
+              : msg
+          )
+        );
+        shouldScrollRef.current = true;
       }
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Sorry, I had trouble responding.';
@@ -195,7 +157,7 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
     } finally {
       setIsLoading(false);
     }
-  }, [input, isLoading, isConfigured, city, country, continent, tags, safetyScore, dailyBudgetMid]);
+  }, [input, isLoading, city, country, continent, tags, safetyScore, dailyBudgetMid]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -218,7 +180,7 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
               className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-canvas"
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ duration: 2, repeat: Infinity }}
-              style={{ backgroundColor: isConfigured ? '#10b981' : '#f59e0b' }}
+              style={{ backgroundColor: isConfigured ? '#10b981' : '#38bdf8' }}
             />
           </div>
           <div className="flex-1 min-w-0">
@@ -237,9 +199,9 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
               </span>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
-              <Key className="h-3 w-3 text-amber-400" />
-              <span className="text-[10px] text-amber-400 font-medium">Demo Mode</span>
+            <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-full bg-sky-500/10 border border-sky-500/20">
+              <Key className="h-3 w-3 text-sky-400" />
+              <span className="text-[10px] text-sky-400 font-medium">Server Default</span>
             </div>
           )}
         </div>
@@ -412,20 +374,13 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
               Powered by {PROVIDER_LABELS[config!.provider]} · {config!.model}
             </span>
           ) : (
-            <>
-              <span className="text-[10px] text-slate-600">
-                Demo mode — Add your API key via the
-              </span>
-              <span className="text-[10px] text-aurora-light">
-                AI API Key
-              </span>
-              <span className="text-[10px] text-slate-600">
-                button for real AI responses
-              </span>
-            </>
+            <span className="text-[10px] text-sky-400/80">
+              Using server default AI - Add your own API key to override model/provider
+            </span>
           )}
         </div>
       </div>
     </div>
   );
 }
+
