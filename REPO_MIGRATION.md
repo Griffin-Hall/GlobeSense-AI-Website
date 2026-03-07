@@ -19,9 +19,9 @@ This project has been prepared for a new portfolio repo:
 1. Open Render service settings for the backend API.
 2. Point the service repository to `Griffin-Hall/voyage-matcher-portfolio` (or create a new Web Service from this repo).
 3. Confirm service settings:
-   - Root directory: `packages/server`
-   - Build command: `pnpm install --frozen-lockfile && pnpm --filter shared build && pnpm --filter server build`
-   - Start command: `pnpm --filter server start`
+   - Root directory: repository root (leave empty)
+   - Build command: `corepack pnpm install --frozen-lockfile && corepack pnpm --filter shared build && corepack pnpm --filter server build`
+   - Start command: `corepack pnpm --filter server start`
 4. Confirm/refresh environment variables:
    - `DATABASE_URL`
    - `NODE_ENV=production`
