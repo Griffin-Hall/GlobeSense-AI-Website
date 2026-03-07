@@ -109,7 +109,7 @@ async function extractIntentWithUserKey(
       'Authorization': `Bearer ${apiKey}`,
     };
     if (provider === 'openrouter') {
-      headers['HTTP-Referer'] = 'https://griffin-hall.github.io/voyage-matcher-portfolio/';
+      headers['HTTP-Referer'] = 'https://griffin-hall.github.io/GlobeSense-AI-Website/';
       headers['X-Title'] = 'GlobeSense Travel AI';
     }
 

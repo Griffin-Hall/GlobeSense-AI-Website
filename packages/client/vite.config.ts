@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 export default defineConfig({
-  base: '/voyage-matcher-portfolio/',
+  base: '/GlobeSense-AI-Website/',
   plugins: [react()],
   resolve: {
     alias: {

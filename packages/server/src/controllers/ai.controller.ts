@@ -88,7 +88,7 @@ function buildLLMCall(req: Request) {
 
     // OpenRouter requires extra headers
     if (provider === 'openrouter') {
-      headers['HTTP-Referer'] = 'https://griffin-hall.github.io/voyage-matcher-portfolio/';
+      headers['HTTP-Referer'] = 'https://griffin-hall.github.io/GlobeSense-AI-Website/';
       headers['X-Title'] = 'GlobeSense Travel AI';
     }
 

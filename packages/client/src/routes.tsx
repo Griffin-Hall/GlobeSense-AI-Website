@@ -57,5 +57,5 @@ export const router: ReturnType<typeof createBrowserRouter> = createBrowserRoute
     ],
   },
 ], {
-  basename: '/voyage-matcher-portfolio',
+  basename: '/GlobeSense-AI-Website',
 });
