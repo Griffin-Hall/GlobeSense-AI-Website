@@ -1,5 +1,5 @@
 name: Deploy to GitHub Pages
-# Deploys client to GitHub Pages on push to master
+# Deploys client to GitHub Pages on push to main
 
 on:
   push:
