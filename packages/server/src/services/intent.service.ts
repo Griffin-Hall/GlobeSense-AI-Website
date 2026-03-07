@@ -38,17 +38,18 @@ export async function extractIntent(query: string): Promise<ExtractedIntent> {
       const validated = intentSchema.parse(parsed);
 
       methodUsed = 'hosted-llm';
+      const normalized = applyIntentHints(validated as ExtractedIntent, query);
       logger.info({ 
         msg: 'Intent extracted via hosted LLM API',
         method: methodUsed,
         query: query.slice(0, 50),
-        budget: validated.budget,
-        temp_pref: validated.temp_pref,
-        month: validated.month,
-        trip_styles_count: validated.trip_styles?.length || 0
+        budget: normalized.budget,
+        temp_pref: normalized.temp_pref,
+        month: normalized.month,
+        trip_styles_count: normalized.trip_styles?.length || 0
       });
 
-      return validated as ExtractedIntent;
+      return normalized;
     } catch (error) {
       logger.warn({ 
         error, 
@@ -75,17 +76,18 @@ export async function extractIntent(query: string): Promise<ExtractedIntent> {
       const validated = intentSchema.parse(parsed);
 
       methodUsed = 'ollama';
+      const normalized = applyIntentHints(validated as ExtractedIntent, query);
       logger.info({ 
         msg: 'Intent extracted via Ollama',
         method: methodUsed,
         query: query.slice(0, 50),
-        budget: validated.budget,
-        temp_pref: validated.temp_pref,
-        month: validated.month,
-        trip_styles_count: validated.trip_styles?.length || 0
+        budget: normalized.budget,
+        temp_pref: normalized.temp_pref,
+        month: normalized.month,
+        trip_styles_count: normalized.trip_styles?.length || 0
       });
 
-      return validated as ExtractedIntent;
+      return normalized;
     } else {
       logger.warn('Ollama not available, using fallback extraction');
     }
@@ -242,6 +244,7 @@ const SYNONYM_MAP: Record<string, string[]> = {
   sustainable: ['eco-friendly'],
   nature: ['nature'],
   nightlife: ['nightlife'],
+  culture: ['cultural'],
   cultural: ['cultural'],
   historical: ['historical'],
   spiritual: ['spiritual'],
@@ -250,6 +253,77 @@ const SYNONYM_MAP: Record<string, string[]> = {
   artsy: ['artsy'],
   urban: ['urban'],
 };
+
+const REGION_TERMS = [
+  'europe',
+  'asia',
+  'africa',
+  'north america',
+  'south america',
+  'oceania',
+  'australia',
+  'middle east',
+];
+
+const COUNTRY_ALIASES: Record<string, string> = {
+  canada: 'canada',
+  canadian: 'canada',
+  usa: 'united states',
+  us: 'united states',
+  american: 'united states',
+  uk: 'united kingdom',
+  british: 'united kingdom',
+  japan: 'japan',
+  japanese: 'japan',
+  italy: 'italy',
+  italian: 'italy',
+  france: 'france',
+  french: 'france',
+  germany: 'germany',
+  german: 'germany',
+  spain: 'spain',
+  spanish: 'spain',
+  mexico: 'mexico',
+  mexican: 'mexico',
+  switzerland: 'switzerland',
+  swiss: 'switzerland',
+};
+
+function inferRegionPreference(queryLower: string): string | null {
+  const regionMatch = REGION_TERMS.find((region) => queryLower.includes(region));
+  if (regionMatch) return regionMatch;
+
+  const countryMatch = Object.entries(COUNTRY_ALIASES).find(([token]) =>
+    queryLower.includes(token),
+  );
+  return countryMatch?.[1] ?? null;
+}
+
+function applyIntentHints(intent: ExtractedIntent, query: string): ExtractedIntent {
+  const lower = query.toLowerCase();
+  const tripStyleSet = new Set(intent.trip_styles);
+
+  if (lower.includes('culture') || lower.includes('cultural')) {
+    tripStyleSet.add('cultural');
+  }
+
+  if (
+    lower.includes('ski') ||
+    lower.includes('skiing') ||
+    lower.includes('snowboard') ||
+    lower.includes('snowboarding')
+  ) {
+    tripStyleSet.add('winter-sports');
+    tripStyleSet.add('mountain');
+    tripStyleSet.add('adventure');
+  }
+
+  return {
+    ...intent,
+    trip_styles: Array.from(tripStyleSet),
+    region_pref: intent.region_pref || inferRegionPreference(lower),
+  };
+}
 
 /**
  * Keyword-based fallback extraction when AI is unavailable.
@@ -291,9 +365,7 @@ function fallbackExtraction(query: string): ExtractedIntent {
   }
   const trip_styles = Array.from(tagSet);
 
-  // Extract region preference
-  const regions = ['europe', 'asia', 'africa', 'north america', 'south america', 'oceania', 'australia', 'middle east'];
-  const region_pref = regions.find(r => lower.includes(r)) || null;
+  const region_pref = inferRegionPreference(lower);
 
   logger.info({
     msg: 'Intent extracted via fallback',
@@ -305,7 +377,7 @@ function fallbackExtraction(query: string): ExtractedIntent {
     region_pref
   });
 
-  return {
+  return applyIntentHints({
     budget,
     temp_pref,
     month: month >= 0 ? month + 1 : null,
@@ -314,5 +386,5 @@ function fallbackExtraction(query: string): ExtractedIntent {
     duration_days: null,
     region_pref,
     vibe_description: query,
-  };
+  }, query);
 }

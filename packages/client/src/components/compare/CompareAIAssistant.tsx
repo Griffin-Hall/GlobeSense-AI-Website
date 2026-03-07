@@ -199,7 +199,12 @@ export function CompareAIAssistant({ destinations, className }: CompareAIAssista
   );
 
   return (
-    <section className={cn('glass-card-premium overflow-hidden', className)}>
+    <section
+      className={cn(
+        'glass-card-premium overflow-hidden border border-sky-400/30 shadow-[0_0_0_1px_rgba(56,189,248,0.15)]',
+        className,
+      )}
+    >
       <header className="border-b border-white/[0.06] px-5 py-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

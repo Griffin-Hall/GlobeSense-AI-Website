@@ -167,7 +167,12 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
   };
 
   return (
-    <div className={cn('glass-card-premium overflow-hidden flex flex-col', className)}>
+    <div
+      className={cn(
+        'glass-card-premium overflow-hidden flex flex-col border border-sky-400/35 shadow-[0_0_0_1px_rgba(56,189,248,0.18)]',
+        className,
+      )}
+    >
       {/* Header */}
       <div className="relative px-5 py-4 border-b border-white/[0.06]">
         <div className="absolute inset-0 bg-gradient-to-r from-aurora/5 via-transparent to-voyage-500/5" />

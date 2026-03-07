@@ -43,7 +43,9 @@ export function createApp(): Application {
       timestamp: new Date().toISOString(),
       environment: env.NODE_ENV,
       destinations: count,
-      buildVersion: '2026-03-05-v2',
+      buildVersion: '2026-03-07-default-openai-v3',
+      llmConfigured: !!(env.LLM_API_KEY || env.OPENAI_API_KEY),
+      llmModel: env.LLM_MODEL,
       imageUrlSample,
     });
   });
