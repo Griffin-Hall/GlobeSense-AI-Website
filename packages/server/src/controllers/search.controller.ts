@@ -129,5 +129,5 @@ async function extractIntentWithUserKey(
   }
 
   const parsed = JSON.parse(responseText);
-  return intentSchema.parse(parsed);
+  return { ...intentSchema.parse(parsed), source: 'ai' as const };
 }

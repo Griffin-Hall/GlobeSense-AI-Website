@@ -84,7 +84,7 @@ export function SearchResultsPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-white">
-                  AI understood your query
+                  {data.intent.source === 'ai' ? 'AI understood your query' : 'We understood your query'}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {data.intent.budget && (
@@ -100,6 +100,9 @@ export function SearchResultsPage() {
                   )}
                   {data.intent.safety_priority !== 'medium' && (
                     <Badge variant="ai">Safety: {data.intent.safety_priority}</Badge>
+                  )}
+                  {data.intent.duration_days && (
+                    <Badge variant="ai">Trip: {data.intent.duration_days} days</Badge>
                   )}
                   {data.intent.region_pref && (
                     <Badge variant="ai">Region: {data.intent.region_pref}</Badge>

@@ -5,6 +5,7 @@ import {
   computeSafetyScore,
   computeCompositeScore,
 } from '../utils/scoring.js';
+import { SUB_REGIONS } from '@voyage-matcher/shared';
 import type { ExtractedIntent, MatchResult, DimensionScores } from '@voyage-matcher/shared';
 import type { Prisma } from '@prisma/client';
 
@@ -17,7 +18,13 @@ export async function findAndRankDestinations(
 ): Promise<{ results: MatchResult[]; totalCandidates: number }> {
   const where: Prisma.DestinationWhereInput = {};
 
-  if (intent.region_pref) {
+  const subRegionCountries = intent.region_pref
+    ? SUB_REGIONS[intent.region_pref.toLowerCase()]
+    : undefined;
+
+  if (subRegionCountries) {
+    where.country = { in: subRegionCountries };
+  } else if (intent.region_pref) {
     where.OR = [
       { continent: { contains: intent.region_pref, mode: 'insensitive' } },
       { country: { contains: intent.region_pref, mode: 'insensitive' } },

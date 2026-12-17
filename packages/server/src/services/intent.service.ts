@@ -4,6 +4,7 @@ import { logger } from '../utils/logger.js';
 import { llmClient } from './llm.client.js';
 import { ollamaClient } from './ollama.client.js';
 import { consumeServerAICall } from '../utils/ai-budget.js';
+import { BUDGET_THRESHOLDS, COUNTRY_NAMES, SUB_REGIONS } from '@voyage-matcher/shared';
 import type { ExtractedIntent } from '@voyage-matcher/shared';
 
 /**
@@ -18,6 +19,11 @@ import type { ExtractedIntent } from '@voyage-matcher/shared';
  * reliability through graceful degradation.
  */
 export async function extractIntent(query: string): Promise<ExtractedIntent> {
+  // Rules first: instant, free, and enough for most travel searches.
+  // The AI is only consulted when the rules found nothing concrete.
+  const ruleIntent = fallbackExtraction(query);
+  if (isUsefulIntent(ruleIntent)) return ruleIntent;
+
   // Track which method was used for telemetry
   let methodUsed: 'hosted-llm' | 'ollama' | 'fallback' = 'fallback';
 
@@ -40,7 +46,7 @@ export async function extractIntent(query: string): Promise<ExtractedIntent> {
       const validated = intentSchema.parse(parsed);
 
       methodUsed = 'hosted-llm';
-      const normalized = applyIntentHints(validated as ExtractedIntent, query);
+      const normalized = { ...applyIntentHints(validated as ExtractedIntent, query), source: 'ai' as const };
       logger.info({ 
         msg: 'Intent extracted via hosted LLM API',
         method: methodUsed,
@@ -78,7 +84,7 @@ export async function extractIntent(query: string): Promise<ExtractedIntent> {
       const validated = intentSchema.parse(parsed);
 
       methodUsed = 'ollama';
-      const normalized = applyIntentHints(validated as ExtractedIntent, query);
+      const normalized = { ...applyIntentHints(validated as ExtractedIntent, query), source: 'ai' as const };
       logger.info({ 
         msg: 'Intent extracted via Ollama',
         method: methodUsed,
@@ -100,9 +106,9 @@ export async function extractIntent(query: string): Promise<ExtractedIntent> {
     }, 'Ollama intent extraction failed, using fallback');
   }
 
-  // Fallback to keyword-based extraction
+  // Nothing better available: the rule-based result stands.
   methodUsed = 'fallback';
-  return fallbackExtraction(query);
+  return ruleIntent;
 }
 
 /**
@@ -254,6 +260,47 @@ const SYNONYM_MAP: Record<string, string[]> = {
   foodie: ['foodie'],
   artsy: ['artsy'],
   urban: ['urban'],
+  island: ['beach', 'relaxation'],
+  coast: ['beach'],
+  coastal: ['beach'],
+  seaside: ['beach'],
+  snorkel: ['beach', 'nature', 'adventure'],
+  snorkeling: ['beach', 'nature', 'adventure'],
+  sun: ['beach', 'relaxation'],
+  sunshine: ['beach', 'relaxation'],
+  tropical: ['beach'],
+  wine: ['foodie', 'romantic'],
+  vineyard: ['foodie', 'romantic'],
+  market: ['foodie', 'cultural'],
+  shopping: ['urban'],
+  architecture: ['historical', 'cultural', 'artsy'],
+  castle: ['historical'],
+  medieval: ['historical'],
+  ancient: ['historical', 'cultural'],
+  history: ['historical'],
+  heritage: ['historical', 'cultural'],
+  festival: ['party', 'cultural'],
+  music: ['nightlife', 'cultural'],
+  lake: ['nature', 'relaxation'],
+  volcano: ['adventure', 'nature'],
+  desert: ['adventure', 'off-the-beaten-path'],
+  outdoors: ['adventure', 'nature'],
+  outdoor: ['adventure', 'nature'],
+  kayak: ['adventure', 'nature'],
+  kayaking: ['adventure', 'nature'],
+  camping: ['nature', 'adventure'],
+  animal: ['nature', 'eco-friendly'],
+  couple: ['romantic'],
+  couples: ['romantic'],
+  solo: ['backpacker', 'adventure'],
+  quiet: ['relaxation'],
+  chill: ['relaxation'],
+  retreat: ['relaxation', 'spiritual'],
+  wellness: ['relaxation', 'spiritual'],
+  remote: ['off-the-beaten-path', 'nature'],
+  authentic: ['cultural', 'off-the-beaten-path'],
+  lively: ['nightlife', 'urban'],
+  vibrant: ['nightlife', 'urban', 'cultural'],
 };
 
 // Region terms map to the continent names stored on destinations, so the
@@ -308,15 +355,25 @@ export function hasWord(text: string, pattern: string): boolean {
   return new RegExp(`\\b(?:${alternatives.join('|')})\\b`, 'i').test(text);
 }
 
+// Longest names first so "southeast asia" wins over "asia".
+const SUB_REGION_KEYS = Object.keys(SUB_REGIONS).sort((a, b) => b.length - a.length);
+
 export function inferRegionPreference(queryLower: string): string | null {
-  // Regions first, so "South American beaches" is not read as the United States.
+  // Sub-regions first ("Southeast Asia" is narrower than "Asia"), then continents,
+  // so "South American beaches" is not read as the United States.
+  const subRegion = SUB_REGION_KEYS.find((key) => hasWord(queryLower, key));
+  if (subRegion) return subRegion;
+
   const regionMatch = REGION_TERMS.find(([pattern]) => hasWord(queryLower, pattern));
   if (regionMatch) return regionMatch[1];
 
   const countryMatch = Object.entries(COUNTRY_ALIASES).find(([token]) =>
     hasWord(queryLower, token),
   );
-  return countryMatch?.[1] ?? null;
+  if (countryMatch) return countryMatch[1];
+
+  const countryName = COUNTRY_NAMES.find((name) => hasWord(queryLower, name.toLowerCase()));
+  return countryName ? countryName.toLowerCase() : null;
 }
 
 function applyIntentHints(intent: ExtractedIntent, query: string): ExtractedIntent {
@@ -356,6 +413,50 @@ const MONTH_PATTERNS = [
   'december|dec',
 ];
 
+// Northern-hemisphere seasons map to a representative month for weather scoring.
+const SEASONS: Array<[pattern: string, month: number]> = [
+  ['spring|springtime', 4],
+  ['summer|summertime', 7],
+  ['autumn|fall', 10],
+  ['winter|wintertime|christmas', 1],
+];
+
+/** "under $100/day", "$80 a day", "max 150 per day", "below 60 dollars" → budget tier. */
+export function budgetFromPrice(lower: string): ExtractedIntent['budget'] {
+  const match =
+    lower.match(/(?:under|below|less than|max(?:imum)?|up to|no more than|<)\s*\$?\s*(\d{2,5})/) ??
+    lower.match(/\$\s*(\d{2,5})\s*(?:\/|a|per)\s*(?:day|night)/) ??
+    lower.match(/(\d{2,5})\s*(?:\$|dollars|usd)\s*(?:\/|a|per)?\s*(?:day|night)?/);
+  if (!match) return null;
+  const perDay = Number(match[1]);
+  if (perDay <= BUDGET_THRESHOLDS.budget + 10) return 'budget';
+  if (perDay <= BUDGET_THRESHOLDS.mid + 10) return 'mid';
+  return 'luxury';
+}
+
+const NUMBER_WORDS: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10 };
+
+/** "a week" → 7, "two weeks" → 14, "10 days" → 10, "weekend" → 3. */
+export function durationFromQuery(lower: string): number | null {
+  const weeks = lower.match(/\b(\d+|a|one|two|three|four)\s+weeks?\b/);
+  if (weeks) return (Number(weeks[1]) || NUMBER_WORDS[weeks[1]]) * 7;
+  const days = lower.match(/\b(\d+|three|four|five|six|ten)\s*(?:-\s*)?days?\b/);
+  if (days) return Number(days[1]) || NUMBER_WORDS[days[1]];
+  if (hasWord(lower, 'weekend|long weekend')) return 3;
+  return null;
+}
+
+/** True when the rule-based parser understood something concrete in the query. */
+export function isUsefulIntent(intent: ExtractedIntent): boolean {
+  return !!(
+    intent.budget ||
+    intent.temp_pref ||
+    intent.month ||
+    intent.region_pref ||
+    intent.trip_styles.length > 0
+  );
+}
+
 /**
  * Keyword-based fallback extraction when AI is unavailable.
  * Fast, reliable, and works offline.
@@ -363,17 +464,17 @@ const MONTH_PATTERNS = [
 export function fallbackExtraction(query: string): ExtractedIntent {
   const lower = query.toLowerCase();
 
-  const budget = hasWord(lower, 'cheap|budget|affordable|inexpensive')
+  const budget = budgetFromPrice(lower) ?? (hasWord(lower, 'cheap|budget|affordable|inexpensive')
     ? 'budget'
     : hasWord(lower, 'luxury|luxurious|expensive|upscale')
       ? 'luxury'
       : hasWord(lower, 'moderate|mid|mid-range|midrange')
         ? 'mid'
-        : null;
+        : null);
 
   const temp_pref = hasWord(lower, 'hot|scorching')
     ? 'hot'
-    : hasWord(lower, 'warm|tropical|sunny')
+    : hasWord(lower, 'warm|tropical|sunny|sun|sunshine')
       ? 'warm'
       : hasWord(lower, 'cold|snow|snowy|winter|ski|skiing')
         ? 'cold'
@@ -382,13 +483,18 @@ export function fallbackExtraction(query: string): ExtractedIntent {
           : null;
 
   const monthIndex = MONTH_PATTERNS.findIndex((pattern) => hasWord(lower, pattern));
-  const month = monthIndex >= 0 ? monthIndex + 1 : null;
+  const season = SEASONS.find(([pattern]) => hasWord(lower, pattern));
+  const month = monthIndex >= 0 ? monthIndex + 1 : (season?.[1] ?? null);
 
   // Build trip_styles from synonym map
   const tagSet = new Set<string>();
   const words = lower.split(/\W+/);
   for (const word of words) {
-    const mapped = SYNONYM_MAP[word];
+    // Plurals map like singulars: "beaches" → "beach", "islands" → "island".
+    const mapped =
+      SYNONYM_MAP[word] ??
+      SYNONYM_MAP[word.replace(/es$/, '')] ??
+      SYNONYM_MAP[word.replace(/s$/, '')];
     if (mapped) {
       mapped.forEach((tag) => tagSet.add(tag));
     }
@@ -413,8 +519,9 @@ export function fallbackExtraction(query: string): ExtractedIntent {
     month,
     trip_styles,
     safety_priority: hasWord(lower, 'safe|safer|safest|safety|secure') ? 'high' : 'medium',
-    duration_days: null,
+    duration_days: durationFromQuery(lower),
     region_pref,
     vibe_description: query,
+    source: 'rules',
   }, query);
 }

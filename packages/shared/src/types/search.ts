@@ -11,6 +11,8 @@ export interface ExtractedIntent {
   duration_days: number | null;
   region_pref: string | null;
   vibe_description: string;
+  /** How the query was understood: instant rules or an AI model. */
+  source?: 'rules' | 'ai';
 }
 
 export interface DimensionScores {

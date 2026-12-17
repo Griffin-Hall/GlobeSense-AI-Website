@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // The modules below read env at import time; no database is touched by these tests.
 process.env.DATABASE_URL ??= 'postgresql://test@localhost:1/test';
-const { fallbackExtraction, hasWord, inferRegionPreference } = await import('./intent.service.js');
+const { fallbackExtraction, hasWord, inferRegionPreference, isUsefulIntent } = await import('./intent.service.js');
 const { computeCompositeScore } = await import('../utils/scoring.js');
 
 test('words inside other words do not trigger a region', () => {
@@ -64,5 +64,45 @@ test('composite score stays between 0 and 1', () => {
   for (const priority of ['low', 'medium', 'high'] as const) {
     assert.equal(computeCompositeScore({ weather: 1, budget: 1, safety: 1, vibe: 1 }, priority), 1);
     assert.equal(computeCompositeScore({ weather: 0, budget: 0, safety: 0, vibe: 0 }, priority), 0);
+  }
+});
+
+test('prices per day set the budget tier', () => {
+  assert.equal(fallbackExtraction('warm beach under $100/day in july').budget, 'mid');
+  assert.equal(fallbackExtraction('city break, $45 a day max').budget, 'budget');
+  assert.equal(fallbackExtraction('spa resort up to 400 dollars per night').budget, 'luxury');
+});
+
+test('seasons set a month and trip lengths set a duration', () => {
+  assert.equal(fallbackExtraction('cultural city break in autumn').month, 10);
+  assert.equal(fallbackExtraction('beach holiday this summer').month, 7);
+  assert.equal(fallbackExtraction('a week of hiking').duration_days, 7);
+  assert.equal(fallbackExtraction('two weeks backpacking').duration_days, 14);
+  assert.equal(fallbackExtraction('10 days in the mountains').duration_days, 10);
+});
+
+test('sub-regions and any listed country are detected', () => {
+  assert.equal(inferRegionPreference('backpacking in southeast asia'), 'southeast asia');
+  assert.equal(inferRegionPreference('caribbean beaches in winter'), 'caribbean');
+  assert.equal(inferRegionPreference('scandinavia road trip'), 'scandinavia');
+  assert.equal(inferRegionPreference('trekking in nepal'), 'nepal');
+  assert.equal(inferRegionPreference('safari in kenya'), 'kenya');
+});
+
+test('plurals and new synonyms map to vibes', () => {
+  const styles = fallbackExtraction('islands with beaches, snorkeling and wine').trip_styles;
+  for (const tag of ['beach', 'foodie', 'nature']) assert.ok(styles.includes(tag), tag);
+});
+
+test('the example searches on the home page are all understood without AI', () => {
+  for (const q of [
+    'Warm beach vacation under $100/day in July',
+    'Cultural European city break in autumn',
+    'Romantic getaway with great food and history',
+    'Adventure trip with hiking and nature on a budget',
+    'Safe family-friendly destination with warm weather',
+    'Off-the-beaten-path backpacking in Southeast Asia',
+  ]) {
+    assert.ok(isUsefulIntent(fallbackExtraction(q)), q);
   }
 });
