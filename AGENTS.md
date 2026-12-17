@@ -28,7 +28,7 @@ Voyage Matcher (codename: GlobeSense) is an AI-powered travel discovery and matc
 This is a monorepo managed with pnpm workspaces:
 
 ```
-WebProject-AI/
+GlobeSense-AI-Website/
 ├── packages/
 │   ├── client/          # React frontend (Vite)
 │   ├── server/          # Express backend API
@@ -305,7 +305,7 @@ curl http://localhost:3001/api/destinations
 ### Frontend (GitHub Pages)
 
 The client is deployed to GitHub Pages at:
-- **URL**: https://griffin-hall.github.io/WebProject-AI/
+- **URL**: https://griffin-hall.github.io/GlobeSense-AI-Website/
 
 The build is triggered by GitHub Actions workflow (see `.github/workflows/`).
 
