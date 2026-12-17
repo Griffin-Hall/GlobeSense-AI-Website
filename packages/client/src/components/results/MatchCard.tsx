@@ -5,15 +5,19 @@ import { Card, Badge, Image } from '@/components/ui';
 import { ScoreBar } from './ScoreBar';
 import { cn, formatBudget } from '@/lib/utils';
 import { CompareToggleButton } from '@/components/compare/CompareToggleButton';
+import { SaveMatchButton } from '@/components/account/SaveMatchButton';
+import { authEnabled } from '@/lib/auth';
 import type { MatchResult } from '@voyage-matcher/shared';
 
 interface MatchCardProps {
   match: MatchResult;
+  /** The search that produced this match; stored with saved trips. */
+  searchQuery?: string;
   rank: number;
   index?: number;
 }
 
-export function MatchCard({ match, rank, index = 0 }: MatchCardProps) {
+export function MatchCard({ match, rank, index = 0, searchQuery = '' }: MatchCardProps) {
   const scorePercent = Math.round(match.compositeScore * 100);
   const isTopMatch = rank === 1;
   const isHighMatch = match.compositeScore >= 0.8;
@@ -41,6 +45,14 @@ export function MatchCard({ match, rank, index = 0 }: MatchCardProps) {
         className={cn('group relative overflow-hidden', isTopMatch && 'ring-1 ring-aurora/30')}
       >
         <CompareToggleButton destination={compareCandidate} className="absolute left-14 top-4 z-30" />
+        {authEnabled && searchQuery && (
+          <SaveMatchButton
+            destinationId={match.destinationId}
+            searchQuery={searchQuery}
+            matchScore={match.compositeScore}
+            className="absolute right-4 top-14 z-30"
+          />
+        )}
         <Link to={`/destinations/${match.destinationId}`} className="block">
           {/* Image Section */}
           <div className="relative h-52 overflow-hidden">

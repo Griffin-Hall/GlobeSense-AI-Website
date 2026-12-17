@@ -3,6 +3,8 @@ import { Compass, Menu, X, ArrowRight, GitCompareArrows } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AIKeyButton } from '@/components/ui/AIKeyPanel';
+import { AccountControls } from '@/components/account/AccountControls';
+import { authEnabled } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { useCompareDestinations } from '@/hooks/useCompareDestinations';
 
@@ -80,6 +82,7 @@ export function Header() {
             )}
             {/* AI API Key configuration */}
             <AIKeyButton />
+            {authEnabled && <AccountControls />}
             <Link
               to="/search"
               className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white/90 hover:text-white border border-white/[0.08] hover:border-white/[0.15] bg-white/[0.04] hover:bg-white/[0.06] transition-all duration-200"
@@ -150,6 +153,9 @@ export function Header() {
                 <div className="px-4 py-3">
                   <AIKeyButton />
                 </div>
+                {authEnabled && (
+                  <AccountControls className="px-1 py-1" onNavigate={() => setMobileOpen(false)} />
+                )}
                 <Link
                   to="/search"
                   className="rounded-xl px-4 py-3 text-sm font-semibold gradient-ai text-slate-50 text-center"

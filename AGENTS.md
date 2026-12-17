@@ -349,7 +349,8 @@ pnpm dev
 
 ### Authentication
 - User authentication is handled via Clerk (webhook integration in `webhooks.controller.ts`)
-- Clerk webhooks verify signatures using `CLERK_WEBHOOK_SECRET`
+- Clerk webhooks verify signatures using `CLERK_WEBHOOK_SIGNING_SECRET` (unsigned or forged events are rejected)
+- Sign-in is enabled when `CLERK_SECRET_KEY` + `CLERK_PUBLISHABLE_KEY` (server) and `VITE_CLERK_PUBLISHABLE_KEY` (client) are set
 
 ## Troubleshooting
 

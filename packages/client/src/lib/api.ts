@@ -1,14 +1,17 @@
+import { getAuthHeaders } from './auth';
+
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
 
   const res = await fetch(url, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(await getAuthHeaders()),
       ...options?.headers,
     },
-    ...options,
   });
 
   if (!res.ok) {
