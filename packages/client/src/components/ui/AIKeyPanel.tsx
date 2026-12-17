@@ -6,7 +6,8 @@ import { useAIConfig, DEFAULT_MODELS, PROVIDER_LABELS, type AIConfig } from '@/h
 
 const PROVIDERS: AIConfig['provider'][] = ['openai', 'anthropic', 'gemini', 'kimi', 'openrouter'];
 
-export function AIKeyButton() {
+/** `placement="up"` opens the panel above the button (for the footer). */
+export function AIKeyButton({ placement = 'down' }: { placement?: 'down' | 'up' }) {
   const { config, isConfigured } = useAIConfig();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -56,11 +57,14 @@ export function AIKeyButton() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            initial={{ opacity: 0, y: placement === 'up' ? -8 : 8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-full mt-2 z-50 w-80 sm:w-96"
+            className={cn(
+              'absolute z-50 w-80 sm:w-96',
+              placement === 'up' ? 'left-0 bottom-full mb-2' : 'right-0 top-full mt-2',
+            )}
           >
             <AIKeyPanel onClose={() => setOpen(false)} />
           </motion.div>

@@ -6,9 +6,11 @@ interface ScoreBarProps {
   score: number;
   showLabel?: boolean;
   color?: string;
+  /** Smaller label and value for two-column layouts. */
+  compact?: boolean;
 }
 
-export function ScoreBar({ label, score, showLabel = true, color }: ScoreBarProps) {
+export function ScoreBar({ label, score, showLabel = true, color, compact = false }: ScoreBarProps) {
   const [width, setWidth] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -37,9 +39,9 @@ export function ScoreBar({ label, score, showLabel = true, color }: ScoreBarProp
   };
 
   return (
-    <div className="flex items-center gap-3" ref={ref}>
+    <div className={cn('flex items-center', compact ? 'gap-2' : 'gap-3')} ref={ref}>
       {showLabel && (
-        <span className="text-xs text-slate-500 w-16 shrink-0">{label}</span>
+        <span className={cn('text-xs text-slate-500 shrink-0', compact ? 'w-14' : 'w-16')}>{label}</span>
       )}
       <div className="score-bar flex-1">
         <div
@@ -50,7 +52,7 @@ export function ScoreBar({ label, score, showLabel = true, color }: ScoreBarProp
           style={{ width: `${width}%` }}
         />
       </div>
-      <span className="text-xs font-medium text-slate-400 w-10 text-right">
+      <span className={cn('text-xs font-medium text-slate-400 text-right', compact ? 'w-8' : 'w-10')}>
         {formatScore(score)}
       </span>
     </div>

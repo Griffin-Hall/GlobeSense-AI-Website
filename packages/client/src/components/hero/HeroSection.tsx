@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Brain, ChevronDown, Compass, Globe2, Sparkles } from 'lucide-react';
+import { ChevronDown, Sparkles } from 'lucide-react';
 import { SearchBar } from '@/components/search/SearchBar';
 import { EXAMPLE_QUERIES } from '@/lib/constants';
 import { FloatingParticles } from './FloatingParticles';
@@ -14,12 +14,6 @@ const SUGGESTION_CHIPS = [
   { label: 'Budget', emoji: '💸', color: 'from-amber-500/20 to-orange-500/20' },
   { label: 'Culture', emoji: '🎭', color: 'from-rose-500/20 to-red-500/20' },
   { label: 'Tropical', emoji: '🌴', color: 'from-green-500/20 to-emerald-500/20' },
-];
-
-const FEATURE_PILLS = [
-  { icon: Brain, label: 'AI-Powered' },
-  { icon: Compass, label: 'Smart Matching' },
-  { icon: Globe2, label: '255+ Destinations' },
 ];
 
 const containerVariants = {
@@ -113,22 +107,6 @@ export function HeroSection() {
           initial="hidden"
           animate="visible"
         >
-          <motion.div variants={itemVariants} className="mb-8 flex flex-wrap justify-center gap-3">
-            {FEATURE_PILLS.map((pill) => (
-              <motion.div
-                key={pill.label}
-                className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-3.5 py-2 text-[13px] text-slate-300"
-                whileHover={{
-                  scale: 1.04,
-                  borderColor: 'rgba(59,130,246,0.35)',
-                  backgroundColor: 'rgba(56, 189, 248, 0.08)',
-                }}
-              >
-                <pill.icon className="h-3.5 w-3.5 text-voyage-300" />
-                {pill.label}
-              </motion.div>
-            ))}
-          </motion.div>
 
           <motion.div variants={itemVariants} className="mb-6">
             <motion.div

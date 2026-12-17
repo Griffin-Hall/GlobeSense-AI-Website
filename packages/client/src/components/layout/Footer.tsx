@@ -1,5 +1,6 @@
 import { Compass, Github } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AIKeyButton } from '@/components/ui/AIKeyPanel';
 
 const techStack = ['React', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'Node.js', 'Prisma'];
 
@@ -56,6 +57,11 @@ export function Footer() {
                   Compare Destinations
                 </Link>
               </li>
+              <li>
+                <Link to="/when" className="text-sm text-slate-400 hover:text-white transition-colors">
+                  When to Go
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -73,6 +79,12 @@ export function Footer() {
                   {tech}
                 </span>
               ))}
+            </div>
+            <h3 className="mt-8 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Use your own AI
+            </h3>
+            <div className="mt-3">
+              <AIKeyButton placement="up" />
             </div>
           </div>
         </div>

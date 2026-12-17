@@ -128,8 +128,23 @@ export function WhenToGoPage() {
                       <CloudRain className="h-3.5 w-3.5 text-voyage-400" />
                       {Math.round(destination.monthWeather.avgRainfallMm)} mm
                     </span>
-                    <span className="ml-auto text-slate-500">
-                      Comfort {Math.round(destination.comfortScore * 100)}/100
+                    <span
+                      className={cn(
+                        'ml-auto font-medium',
+                        destination.comfortScore >= 0.95
+                          ? 'text-emerald-300'
+                          : destination.comfortScore >= 0.8
+                            ? 'text-sky-300'
+                            : 'text-slate-400',
+                      )}
+                    >
+                      {destination.comfortScore >= 0.95
+                        ? 'Ideal weather'
+                        : destination.comfortScore >= 0.8
+                          ? 'Great weather'
+                          : destination.comfortScore >= 0.6
+                            ? 'Good weather'
+                            : 'Mixed weather'}
                     </span>
                   </div>
                 </div>

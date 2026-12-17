@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DollarSign, Wallet, Coffee, Crown, Info } from 'lucide-react';
 import type { DestinationCosts } from '@voyage-matcher/shared';
 import { cn } from '@/lib/utils';
+import { TripCostCalculator } from './TripCostCalculator';
 
 interface CostBreakdownProps {
   costs: DestinationCosts;
@@ -58,7 +59,6 @@ export function CostBreakdown({ costs }: CostBreakdownProps) {
   ];
 
   const activeTierConfig = tiers.find(t => t.key === activeTier)!;
-  const maxValue = Math.max(...tiers.map(t => t.value));
 
   return (
     <div className="glass-card-premium p-6">
@@ -113,39 +113,6 @@ export function CostBreakdown({ costs }: CostBreakdownProps) {
         ))}
       </div>
 
-      {/* Visual Bar Chart */}
-      <div className="space-y-3 mb-6">
-        {tiers.map((tier, index) => (
-          <motion.div
-            key={tier.key}
-            className="relative"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: index * 0.1 }}
-          >
-            <div className="flex items-center gap-3">
-              <span className="w-16 text-xs text-slate-400">{tier.label}</span>
-              <div className="flex-1 h-8 bg-white/[0.03] rounded-lg overflow-hidden">
-                <motion.div
-                  className={cn(
-                    'h-full rounded-lg flex items-center justify-end px-3',
-                    'bg-gradient-to-r',
-                    tier.gradient
-                  )}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${(tier.value / maxValue) * 100}%` }}
-                  transition={{ duration: 0.8, delay: 0.3 + index * 0.1, ease: [0.25, 0.1, 0.25, 1] }}
-                >
-                  <span className={cn('text-sm font-semibold', tier.color)}>
-                    ${Math.round(tier.value)}
-                  </span>
-                </motion.div>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
       {/* Active Tier Details */}
       <AnimatePresence mode="wait">
         <motion.div
@@ -180,6 +147,10 @@ export function CostBreakdown({ costs }: CostBreakdownProps) {
           </div>
         </motion.div>
       </AnimatePresence>
+
+      <div className="mt-4">
+        <TripCostCalculator dailyCost={activeTierConfig.value} styleLabel={activeTierConfig.label} />
+      </div>
 
       {/* Currency note */}
       <p className="mt-4 text-xs text-slate-500 text-center">

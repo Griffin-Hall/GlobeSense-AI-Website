@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Send, Bot, User, Loader2, Lightbulb, Calendar, Utensils, Compass, Key } from 'lucide-react';
+import { Sparkles, Send, Bot, User, Loader2, Lightbulb, Calendar, Utensils, Compass } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { cn } from '@/lib/utils';
 import {
@@ -275,19 +275,14 @@ export function CityAIAssistant({
                 {PROVIDER_LABELS[config!.provider]}
               </span>
             </div>
-          ) : (
-            <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-full bg-sky-500/10 border border-sky-500/20">
-              <Key className="h-3 w-3 text-sky-400" />
-              <span className="text-[10px] text-sky-400 font-medium">Server Default</span>
-            </div>
-          )}
+          ) : null}
         </div>
       </div>
 
       {/* Messages - Scrollable container */}
       <div 
         ref={messagesContainerRef}
-        className="flex-1 overflow-y-auto max-h-[400px] min-h-[300px] p-4 space-y-4 scrollbar-thin"
+        className="flex-1 overflow-y-auto max-h-[400px] min-h-[140px] p-4 space-y-4 scrollbar-thin"
       >
         <AnimatePresence mode="popLayout">
           {messages.map((message) => (
@@ -452,7 +447,7 @@ export function CityAIAssistant({
             </span>
           ) : (
             <span className="text-[10px] text-sky-400/80">
-              Using server default AI - Add your own API key to override model/provider
+              Quick prompts answer instantly · typed questions use AI
             </span>
           )}
         </div>

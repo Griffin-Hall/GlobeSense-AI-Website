@@ -65,7 +65,7 @@ export function SearchResultsPage() {
               >
                 <Zap className="h-3.5 w-3.5" />
                 <span>Instant search</span>
-                <span className="text-slate-500 ml-1">• Add your own AI key for AI-assisted search</span>
+                <span className="text-slate-500 ml-1">• matched from our data, no AI needed</span>
               </motion.div>
             );
           })()}

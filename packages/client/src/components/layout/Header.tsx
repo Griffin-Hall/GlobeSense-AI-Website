@@ -2,7 +2,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { Compass, Menu, X, ArrowRight, GitCompareArrows } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AIKeyButton } from '@/components/ui/AIKeyPanel';
 import { AccountControls } from '@/components/account/AccountControls';
 import { authEnabled } from '@/lib/auth';
 import { cn } from '@/lib/utils';
@@ -48,16 +47,16 @@ export function Header() {
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden md:flex items-center gap-3">
+          <nav className="hidden md:flex items-center gap-1.5">
             <Link
               to="/destinations"
-              className="text-sm font-medium text-slate-400 hover:text-white transition-colors duration-200 relative after:absolute after:bottom-[-4px] after:left-0 after:h-[2px] after:w-0 after:bg-gradient-to-r after:from-voyage-500 after:to-aurora after:transition-all after:duration-300 hover:after:w-full"
+              className="rounded-xl px-3 py-2 text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors duration-200"
             >
               Explore
             </Link>
             <Link
               to="/when"
-              className="text-sm font-medium text-slate-400 hover:text-white transition-colors duration-200"
+              className="rounded-xl px-3 py-2 text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors duration-200"
             >
               When to go
             </Link>
@@ -86,8 +85,6 @@ export function Header() {
                 )}
               </span>
             )}
-            {/* AI API Key configuration */}
-            <AIKeyButton />
             {authEnabled && <AccountControls />}
             <Link
               to="/search"
@@ -163,9 +160,6 @@ export function Header() {
                     )}
                   </div>
                 )}
-                <div className="px-4 py-3">
-                  <AIKeyButton />
-                </div>
                 {authEnabled && (
                   <AccountControls className="px-1 py-1" onNavigate={() => setMobileOpen(false)} />
                 )}

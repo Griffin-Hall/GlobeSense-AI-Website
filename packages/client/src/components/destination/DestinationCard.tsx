@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, ImageOff } from 'lucide-react';
-import { Card, Badge } from '@/components/ui';
+import { Card } from '@/components/ui';
+import { cn } from '@/lib/utils';
 import { Image } from '@/components/ui/Image';
 import { CompareToggleButton } from '@/components/compare/CompareToggleButton';
 import type { DestinationDetail, DestinationSummary } from '@voyage-matcher/shared';
@@ -101,12 +102,15 @@ export const DestinationCard = memo(function DestinationCard({
             {/* Safety badge */}
             {typeof safetyScore === 'number' && (
               <div className="absolute top-3 right-3">
-                <Badge
-                  variant={safetyScore >= 70 ? 'success' : safetyScore >= 50 ? 'warning' : 'danger'}
-                  className="text-[10px]"
-                >
-                  Safety: {safetyScore}
-                </Badge>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-canvas/75 px-2.5 py-1 text-[11px] font-semibold text-slate-100 backdrop-blur-md">
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      safetyScore >= 70 ? 'bg-emerald-400' : safetyScore >= 50 ? 'bg-amber-400' : 'bg-red-400',
+                    )}
+                  />
+                  Safety {safetyScore}
+                </span>
               </div>
             )}
           </div>

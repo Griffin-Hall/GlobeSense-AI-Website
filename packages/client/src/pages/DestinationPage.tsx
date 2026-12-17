@@ -9,7 +9,6 @@ import { SafetyBadge } from '@/components/destination/SafetyBadge';
 import { TagList } from '@/components/destination/TagList';
 import { CityAIAssistant } from '@/components/destination/CityAIAssistant';
 import { BestTimeCard } from '@/components/destination/BestTimeCard';
-import { TripCostCalculator } from '@/components/destination/TripCostCalculator';
 import { SimilarDestinations } from '@/components/destination/SimilarDestinations';
 import { Button, Skeleton, Image } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -76,7 +75,7 @@ export function DestinationPage() {
   return (
     <div className="min-h-screen">
       {/* Premium Hero Section */}
-      <div className="relative h-[70vh] min-h-[500px] max-h-[800px] overflow-hidden">
+      <div className="relative h-[52vh] min-h-[380px] max-h-[580px] overflow-hidden">
         {/* Background Image with Parallax */}
         <motion.div 
           className="absolute -inset-2"
@@ -279,6 +278,12 @@ export function DestinationPage() {
               </motion.div>
             )}
 
+            {destination.weather.length === 12 && (
+              <div className="lg:hidden">
+                <BestTimeCard weather={destination.weather} />
+              </div>
+            )}
+
             {/* Cost Breakdown */}
             {destination.costs && (
               <motion.div
@@ -306,7 +311,6 @@ export function DestinationPage() {
                 dailyBudgetMid={destination.costs?.dailyBudgetMid}
                 guide={destination.guide}
                 weather={destination.weather}
-                className="min-h-[500px]"
               />
             </motion.div>
 
@@ -326,9 +330,11 @@ export function DestinationPage() {
               </motion.div>
             )}
 
-            {destination.weather.length === 12 && <BestTimeCard weather={destination.weather} />}
-
-            {destination.costs && <TripCostCalculator costs={destination.costs} />}
+            {destination.weather.length === 12 && (
+              <div className="hidden lg:block">
+                <BestTimeCard weather={destination.weather} />
+              </div>
+            )}
 
             {/* Book Trip Card */}
             <motion.div
@@ -386,32 +392,6 @@ export function DestinationPage() {
                     </div>
                     <ExternalLink className="h-4 w-4 text-slate-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                   </motion.a>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Quick Info Card */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="glass-card-premium p-5"
-            >
-              <h3 className="font-display font-semibold text-white mb-4">Quick Facts</h3>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Continent</span>
-                  <span className="text-slate-300">{destination.continent}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Country</span>
-                  <span className="text-slate-300">{destination.country}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Coordinates</span>
-                  <span className="text-slate-300 font-mono text-xs">
-                    {destination.lat.toFixed(2)}, {destination.lng.toFixed(2)}
-                  </span>
                 </div>
               </div>
             </motion.div>

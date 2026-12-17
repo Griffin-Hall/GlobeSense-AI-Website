@@ -44,15 +44,6 @@ export function MatchCard({ match, rank, index = 0, searchQuery = '' }: MatchCar
         glow={isTopMatch}
         className={cn('group relative overflow-hidden', isTopMatch && 'ring-1 ring-aurora/30')}
       >
-        <CompareToggleButton destination={compareCandidate} className="absolute left-14 top-4 z-30" />
-        {authEnabled && searchQuery && (
-          <SaveMatchButton
-            destinationId={match.destinationId}
-            searchQuery={searchQuery}
-            matchScore={match.compositeScore}
-            className="absolute right-4 top-14 z-30"
-          />
-        )}
         <Link to={`/destinations/${match.destinationId}`} className="block">
           {/* Image Section */}
           <div className="relative h-52 overflow-hidden">
@@ -74,7 +65,7 @@ export function MatchCard({ match, rank, index = 0, searchQuery = '' }: MatchCar
 
             {/* Rank badge */}
             <motion.div
-              className="absolute left-4 top-4"
+              className="absolute left-4 top-4 flex items-center gap-2"
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{
@@ -94,6 +85,11 @@ export function MatchCard({ match, rank, index = 0, searchQuery = '' }: MatchCar
               >
                 #{rank}
               </div>
+              {isTopMatch && (
+                <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-canvas shadow-lg">
+                  Top match
+                </span>
+              )}
             </motion.div>
 
             {/* Score badge */}
@@ -118,21 +114,6 @@ export function MatchCard({ match, rank, index = 0, searchQuery = '' }: MatchCar
                 {scorePercent}%
               </div>
             </motion.div>
-
-            {/* Top Match Badge */}
-            {isTopMatch && (
-              <motion.div
-                className="absolute left-1/2 top-4 -translate-x-1/2"
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 }}
-              >
-                <div className="flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-canvas shadow-lg">
-                  <Sparkles className="h-3 w-3" />
-                  Top Match
-                </div>
-              </motion.div>
-            )}
 
             {/* City name overlay */}
             <div className="absolute bottom-4 left-4 right-4">
@@ -178,26 +159,36 @@ export function MatchCard({ match, rank, index = 0, searchQuery = '' }: MatchCar
             </div>
 
             {/* Score bars */}
-            <div className="space-y-2">
-              <ScoreBar label="Weather" score={match.scores.weather} color="bg-amber-500" />
-              <ScoreBar label="Budget" score={match.scores.budget} color="bg-emerald-500" />
-              <ScoreBar label="Safety" score={match.scores.safety} color="bg-voyage-500" />
-              <ScoreBar label="Vibe" score={match.scores.vibe} color="bg-aurora" />
+            <div className="grid grid-cols-2 gap-x-5 gap-y-2" aria-label="Why it matched">
+              <ScoreBar label="Weather" score={match.scores.weather} color="bg-amber-500" compact />
+              <ScoreBar label="Budget" score={match.scores.budget} color="bg-emerald-500" compact />
+              <ScoreBar label="Safety" score={match.scores.safety} color="bg-voyage-500" compact />
+              <ScoreBar label="Vibe" score={match.scores.vibe} color="bg-aurora" compact />
             </div>
 
             {/* Tags */}
-            <div className="flex flex-wrap gap-1.5 pt-2">
-              {match.tags.slice(0, 4).map((tag) => (
+            <div className="flex flex-wrap gap-1.5">
+              {match.tags.slice(0, 3).map((tag) => (
                 <Badge key={tag} variant="default" className="text-[10px]">
                   {tag}
                 </Badge>
               ))}
-              {match.tags.length > 4 && (
-                <span className="px-1 text-[10px] text-slate-500">+{match.tags.length - 4}</span>
+              {match.tags.length > 3 && (
+                <span className="px-1 text-[10px] text-slate-500">+{match.tags.length - 3}</span>
               )}
             </div>
           </div>
         </Link>
+        <div className="flex items-center gap-2 border-t border-white/[0.06] px-5 py-3">
+          <CompareToggleButton destination={compareCandidate} />
+          {authEnabled && searchQuery && (
+            <SaveMatchButton
+              destinationId={match.destinationId}
+              searchQuery={searchQuery}
+              matchScore={match.compositeScore}
+            />
+          )}
+        </div>
       </Card>
     </motion.div>
   );
