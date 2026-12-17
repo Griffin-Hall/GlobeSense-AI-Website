@@ -1,59 +1,55 @@
 import { Request, Response, NextFunction } from 'express';
-import { search } from '../services/search.service.js';
+import { searchWithIntent } from '../services/search.service.js';
+import { extractIntent } from '../services/intent.service.js';
+import { findOrCreateUser, getClerkUserId } from '../middleware/auth.js';
+import type { ExtractedIntent } from '@voyage-matcher/shared';
 import { searchRequestSchema } from '../validators/search.validator.js';
 import { logger } from '../utils/logger.js';
 
 export async function handleSearch(req: Request, res: Response, next: NextFunction) {
   try {
     const { query } = searchRequestSchema.parse(req.body);
-    const userId = (req as any).auth?.userId ?? undefined;
+
+    // Signed-in users get personalised ranking and search history; signed-out search still works.
+    const clerkId = getClerkUserId(req);
+    const user = clerkId
+      ? await findOrCreateUser(clerkId).catch((error) => {
+          logger.warn({ error }, 'Could not load signed-in user for search');
+          return null;
+        })
+      : null;
 
     // Check if client sent a user-provided AI key
     const userApiKey = req.headers['x-ai-api-key'] as string | undefined;
     const userProvider = req.headers['x-ai-provider'] as string | undefined;
     const userModel = req.headers['x-ai-model'] as string | undefined;
 
-    let results;
+    let intent: ExtractedIntent;
 
     if (userApiKey) {
-      // Use user's API key for AI-powered intent extraction
-      logger.info({ 
+      logger.info({
         msg: 'Search with user-provided AI key',
         provider: userProvider,
         model: userModel,
         query: query.slice(0, 50),
       });
 
-      // Extract intent via the AI intent endpoint logic
-      const { INTENT_EXTRACTION_PROMPT } = await import('../utils/prompt-templates.js');
-      const { intentSchema } = await import('../validators/search.validator.js');
-
       try {
-        const intent = await extractIntentWithUserKey(
+        intent = await extractIntentWithUserKey(
           query,
           userApiKey,
           userProvider || 'openai',
-          userModel || 'gpt-4.1-nano'
+          userModel || 'gpt-4.1-nano',
         );
-        
-        // Run the matching with the extracted intent
-        const { findAndRankDestinations } = await import('../services/matching.service.js');
-        const matchResults = await findAndRankDestinations(intent);
-
-        results = {
-          query,
-          intent,
-          results: matchResults.results,
-          totalCandidates: matchResults.totalCandidates,
-        };
       } catch (aiError) {
         logger.warn({ aiError }, 'User API key intent extraction failed, falling back to standard search');
-        results = await search(query, userId);
+        intent = await extractIntent(query);
       }
     } else {
-      results = await search(query, userId);
+      intent = await extractIntent(query);
     }
 
+    const results = await searchWithIntent(query, intent, user);
     res.json({ success: true, data: results });
   } catch (error) {
     next(error);

@@ -1,19 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/database.js';
+import { currentUser } from '../middleware/auth.js';
 import { saveMatchSchema } from '../validators/match.validator.js';
-import { UnauthorizedError, NotFoundError } from '../utils/errors.js';
-
-async function getUserFromAuth(req: Request) {
-  const clerkId = (req as any).auth?.userId;
-  if (!clerkId) throw new UnauthorizedError();
-  const user = await prisma.user.findUnique({ where: { clerkId } });
-  if (!user) throw new UnauthorizedError('User not found');
-  return user;
-}
+import { NotFoundError } from '../utils/errors.js';
 
 export async function saveMatch(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await getUserFromAuth(req);
+    const user = currentUser(res);
     const { destinationId, searchQuery, matchScore } = saveMatchSchema.parse(req.body);
 
     const match = await prisma.savedMatch.upsert({
@@ -41,7 +34,7 @@ export async function saveMatch(req: Request, res: Response, next: NextFunction)
 
 export async function listMatches(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await getUserFromAuth(req);
+    const user = currentUser(res);
 
     const matches = await prisma.savedMatch.findMany({
       where: { userId: user.id },
@@ -61,7 +54,7 @@ export async function listMatches(req: Request, res: Response, next: NextFunctio
 
 export async function deleteMatch(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await getUserFromAuth(req);
+    const user = currentUser(res);
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
     const match = await prisma.savedMatch.findFirst({

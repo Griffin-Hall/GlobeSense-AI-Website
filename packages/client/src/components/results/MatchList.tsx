@@ -5,9 +5,10 @@ import type { MatchResult } from '@voyage-matcher/shared';
 interface MatchListProps {
   results: MatchResult[];
   isLoading?: boolean;
+  searchQuery?: string;
 }
 
-export function MatchList({ results, isLoading }: MatchListProps) {
+export function MatchList({ results, isLoading, searchQuery }: MatchListProps) {
   if (isLoading) {
     return <AIProcessingIndicator />;
   }
@@ -26,7 +27,13 @@ export function MatchList({ results, isLoading }: MatchListProps) {
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {results.map((match, index) => (
-        <MatchCard key={match.destinationId} match={match} rank={index + 1} index={index} />
+        <MatchCard
+          key={match.destinationId}
+          match={match}
+          rank={index + 1}
+          index={index}
+          searchQuery={searchQuery}
+        />
       ))}
     </div>
   );

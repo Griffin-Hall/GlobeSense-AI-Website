@@ -19,3 +19,10 @@ export const BUDGET_THRESHOLDS = {
 } as const;
 
 export const SAFETY_THRESHOLD_HIGH = 70;
+
+/** Scales the safety weight by how much the user said they care about safety. */
+export const SAFETY_PRIORITY_MULTIPLIER = {
+  low: 0.5,
+  medium: 1,
+  high: 2.5,
+} as const;

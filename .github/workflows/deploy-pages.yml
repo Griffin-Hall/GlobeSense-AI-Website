@@ -37,6 +37,8 @@ jobs:
           # Set repo variable VITE_API_URL for a new Render backend URL.
           # Falls back to the current production API if not set.
           VITE_API_URL: ${{ vars.VITE_API_URL || 'https://webproject-ai.onrender.com' }}
+          # Optional: repo variable with the Clerk publishable key (pk_...). Unset = no sign-in.
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
         run: pnpm --filter client build
 
       - name: Copy 404 fallback for SPA routing

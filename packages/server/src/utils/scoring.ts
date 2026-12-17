@@ -1,4 +1,9 @@
-import { SCORE_WEIGHTS, TEMP_RANGES, BUDGET_THRESHOLDS } from '@voyage-matcher/shared';
+import {
+  SCORE_WEIGHTS,
+  TEMP_RANGES,
+  BUDGET_THRESHOLDS,
+  SAFETY_PRIORITY_MULTIPLIER,
+} from '@voyage-matcher/shared';
 import type { ExtractedIntent, DimensionScores } from '@voyage-matcher/shared';
 
 export function computeWeatherScore(
@@ -35,11 +40,22 @@ export function computeSafetyScore(safetyScore: number): number {
   return safetyScore / 100;
 }
 
-export function computeCompositeScore(scores: DimensionScores): number {
+/**
+ * Weighted average of the dimension scores (0–1). The safety weight scales with the
+ * user's safety priority, and weights are re-normalised so the result stays in 0–1.
+ */
+export function computeCompositeScore(
+  scores: DimensionScores,
+  safetyPriority: ExtractedIntent['safety_priority'] = 'medium',
+): number {
+  const safetyWeight = SCORE_WEIGHTS.safety * SAFETY_PRIORITY_MULTIPLIER[safetyPriority];
+  const totalWeight = SCORE_WEIGHTS.weather + SCORE_WEIGHTS.budget + safetyWeight + SCORE_WEIGHTS.vibe;
+
   return (
-    SCORE_WEIGHTS.weather * scores.weather +
-    SCORE_WEIGHTS.budget * scores.budget +
-    SCORE_WEIGHTS.safety * scores.safety +
-    SCORE_WEIGHTS.vibe * scores.vibe
+    (SCORE_WEIGHTS.weather * scores.weather +
+      SCORE_WEIGHTS.budget * scores.budget +
+      safetyWeight * scores.safety +
+      SCORE_WEIGHTS.vibe * scores.vibe) /
+    totalWeight
   );
 }

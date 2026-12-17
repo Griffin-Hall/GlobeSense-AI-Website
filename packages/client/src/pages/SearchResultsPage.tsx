@@ -142,7 +142,7 @@ export function SearchResultsPage() {
         )}
 
         {/* Results */}
-        <MatchList results={data?.results ?? []} isLoading={isPending} />
+        <MatchList results={data?.results ?? []} isLoading={isPending} searchQuery={data?.query} />
 
         {/* No query state */}
         {!query && !isPending && (

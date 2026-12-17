@@ -1,27 +1,37 @@
 import express, { type Application } from 'express';
 import cors from 'cors';
+import { clerkMiddleware } from '@clerk/express';
 import routes from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { generalLimiter } from './middleware/rateLimiter.js';
 import { ollamaClient } from './services/ollama.client.js';
 import { seedDatabase } from './services/seed.service.js';
-import { env } from './config/env.js';
+import { env, accountsEnabled } from './config/env.js';
 
 export function createApp(): Application {
   const app = express();
+  const allowedOrigins = [env.CLIENT_URL, 'https://griffin-hall.github.io'];
+
+  // Render sits behind one proxy hop. Without this every visitor shares the proxy's IP,
+  // so the per-IP rate limits would act as a single global limit.
+  app.set('trust proxy', 1);
 
   app.use(
     cors({
-      origin: [
-        process.env.CLIENT_URL || 'http://localhost:5173',
-        'https://griffin-hall.github.io',
-      ],
+      origin: allowedOrigins,
       credentials: true,
     }),
   );
 
-  app.use(express.json());
+  // Webhook signatures are checked against the exact request bytes, so keep them raw.
+  // express.json() below skips requests whose body has already been read.
+  app.use('/api/webhooks', express.raw({ type: 'application/json', limit: '1mb' }));
+  app.use(express.json({ limit: '100kb' }));
   app.use(generalLimiter);
+
+  if (accountsEnabled) {
+    app.use(clerkMiddleware({ authorizedParties: allowedOrigins }));
+  }
 
   // Basic health check
   app.get('/api/health', async (_req, res) => {
@@ -46,6 +56,7 @@ export function createApp(): Application {
       buildVersion: '2026-03-07-default-openai-v3',
       llmConfigured: !!(env.LLM_API_KEY || env.OPENAI_API_KEY),
       llmModel: env.LLM_MODEL,
+      accountsEnabled,
       imageUrlSample,
     });
   });
