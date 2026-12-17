@@ -3,13 +3,18 @@ import {
   TEMP_RANGES,
   BUDGET_THRESHOLDS,
   SAFETY_PRIORITY_MULTIPLIER,
+  monthComfortScore,
+  type MonthWeather,
 } from '@voyage-matcher/shared';
 import type { ExtractedIntent, DimensionScores } from '@voyage-matcher/shared';
 
 export function computeWeatherScore(
   avgTempC: number | null,
   intent: ExtractedIntent,
+  monthWeather?: MonthWeather | null,
 ): number {
+  // A month but no temperature preference: rate how pleasant that month is.
+  if (!intent.temp_pref && monthWeather) return monthComfortScore(monthWeather);
   if (!intent.temp_pref || avgTempC === null) return 0.5;
 
   const range = TEMP_RANGES[intent.temp_pref];

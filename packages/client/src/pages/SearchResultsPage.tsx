@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Sparkles, ArrowLeft, CheckCircle2, AlertCircle, Zap } from 'lucide-react';
 import { SearchBar } from '@/components/search/SearchBar';
 import { MatchList } from '@/components/results/MatchList';
 import { Badge, Button } from '@/components/ui';
@@ -61,11 +61,11 @@ export function SearchResultsPage() {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium backdrop-blur-sm border bg-amber-500/10 text-amber-400 border-amber-500/20"
+                className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium backdrop-blur-sm border bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
               >
-                <AlertCircle className="h-3.5 w-3.5" />
-                <span>No AI Key</span>
-                <span className="text-slate-500 ml-1">• Using keyword fallback</span>
+                <Zap className="h-3.5 w-3.5" />
+                <span>Instant search</span>
+                <span className="text-slate-500 ml-1">• Add your own AI key for AI-assisted search</span>
               </motion.div>
             );
           })()}

@@ -28,6 +28,7 @@ const SearchResultsPage = lazy(() => lazyRetry(() => import('@/pages/SearchResul
 const DestinationPage = lazy(() => lazyRetry(() => import('@/pages/DestinationPage')));
 const DestinationsPage = lazy(() => lazyRetry(() => import('@/pages/DestinationsPage')));
 const ComparePage = lazy(() => lazyRetry(() => import('@/pages/ComparePage')));
+const WhenToGoPage = lazy(() => lazyRetry(() => import('@/pages/WhenToGoPage')));
 const SavedPage = lazy(() => lazyRetry(() => import('@/pages/SavedPage')));
 const NotFoundPage = lazy(() => lazyRetry(() => import('@/pages/NotFoundPage')));
 
@@ -54,6 +55,7 @@ export const router: ReturnType<typeof createBrowserRouter> = createBrowserRoute
       { path: '/destinations', element: <PageSuspense><DestinationsPage /></PageSuspense> },
       { path: '/destinations/:id', element: <PageSuspense><DestinationPage /></PageSuspense> },
       { path: '/compare', element: <PageSuspense><ComparePage /></PageSuspense> },
+      { path: '/when', element: <PageSuspense><WhenToGoPage /></PageSuspense> },
       { path: '/saved', element: <PageSuspense><SavedPage /></PageSuspense> },
       { path: '*', element: <PageSuspense><NotFoundPage /></PageSuspense> },
     ],

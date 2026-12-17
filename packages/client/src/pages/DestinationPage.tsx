@@ -8,6 +8,9 @@ import { CostBreakdown } from '@/components/destination/CostBreakdown';
 import { SafetyBadge } from '@/components/destination/SafetyBadge';
 import { TagList } from '@/components/destination/TagList';
 import { CityAIAssistant } from '@/components/destination/CityAIAssistant';
+import { BestTimeCard } from '@/components/destination/BestTimeCard';
+import { TripCostCalculator } from '@/components/destination/TripCostCalculator';
+import { SimilarDestinations } from '@/components/destination/SimilarDestinations';
 import { Button, Skeleton, Image } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
@@ -293,7 +296,8 @@ export function DestinationPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.4 }}
             >
-              <CityAIAssistant 
+              <CityAIAssistant
+                key={destination.id}
                 city={destination.city} 
                 country={destination.country}
                 continent={destination.continent}
@@ -305,6 +309,8 @@ export function DestinationPage() {
                 className="min-h-[500px]"
               />
             </motion.div>
+
+            <SimilarDestinations destinationId={destination.id} city={destination.city} />
           </div>
 
           {/* Sidebar */}
@@ -319,6 +325,10 @@ export function DestinationPage() {
                 <SafetyBadge safety={destination.safety} size="lg" />
               </motion.div>
             )}
+
+            {destination.weather.length === 12 && <BestTimeCard weather={destination.weather} />}
+
+            {destination.costs && <TripCostCalculator costs={destination.costs} />}
 
             {/* Book Trip Card */}
             <motion.div

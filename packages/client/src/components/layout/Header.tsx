@@ -55,6 +55,12 @@ export function Header() {
             >
               Explore
             </Link>
+            <Link
+              to="/when"
+              className="text-sm font-medium text-slate-400 hover:text-white transition-colors duration-200"
+            >
+              When to go
+            </Link>
             {compareEnabled ? (
               <Link
                 to="/compare"
@@ -119,6 +125,13 @@ export function Header() {
                   onClick={() => setMobileOpen(false)}
                 >
                   Explore
+                </Link>
+                <Link
+                  to="/when"
+                  className="rounded-xl px-4 py-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.04] transition-colors"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  When to go
                 </Link>
                 {compareEnabled ? (
                   <Link

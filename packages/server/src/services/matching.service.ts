@@ -60,7 +60,7 @@ function scoreDestination(
 
   const avgTempC = monthWeather ? monthWeather.avgTempC : null;
 
-  const weatherScore = computeWeatherScore(avgTempC, intent);
+  const weatherScore = computeWeatherScore(avgTempC, intent, monthWeather);
   const budgetScore = dest.costs
     ? computeBudgetScore(dest.costs.dailyBudgetMid, intent)
     : 0.5;
