@@ -49,6 +49,7 @@ export async function getDestinations(options: {
     prisma.destination.findMany({
       where,
       include: DESTINATION_LIST_INCLUDE,
+      omit: { guide: true },
       skip,
       take: limit,
       orderBy: { city: 'asc' },
@@ -83,6 +84,7 @@ export async function getDestinationById(id: string) {
 export async function getFeaturedDestinations(limit = 6) {
   return prisma.destination.findMany({
     include: DESTINATION_LIST_INCLUDE,
+    omit: { guide: true },
     take: limit,
     orderBy: { safety: { safetyScore: 'desc' } },
   });

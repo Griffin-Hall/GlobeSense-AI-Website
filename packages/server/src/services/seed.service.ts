@@ -1,5 +1,6 @@
 import { prisma } from '../config/database.js';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
+import { Prisma } from '@prisma/client';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { logger } from '../utils/logger.js';
@@ -32,6 +33,12 @@ export async function seedDatabase(): Promise<{ seeded: number; total: number }>
   const rawData = readFileSync(seedPath, 'utf-8');
   const destinations: RawDestination[] = JSON.parse(rawData);
 
+  // Optional precomputed city guides, keyed by "City|Country".
+  const guidesPath = join(__dirname, '..', '..', 'prisma', 'seed-data', 'city-guides.json');
+  const guides: Record<string, Prisma.InputJsonValue> = existsSync(guidesPath)
+    ? JSON.parse(readFileSync(guidesPath, 'utf-8'))
+    : {};
+
   logger.info(`Starting database seed with ${destinations.length} destinations`);
 
   let seeded = 0;
@@ -48,6 +55,7 @@ export async function seedDatabase(): Promise<{ seeded: number; total: number }>
           lng: dest.lng,
           description: dest.description,
           imageUrl: dest.imageUrl,
+          guide: guides[`${dest.city}|${dest.country}`] ?? Prisma.JsonNull,
         },
         create: {
           city: dest.city,
@@ -57,6 +65,7 @@ export async function seedDatabase(): Promise<{ seeded: number; total: number }>
           lng: dest.lng,
           description: dest.description,
           imageUrl: dest.imageUrl,
+          guide: guides[`${dest.city}|${dest.country}`] ?? Prisma.JsonNull,
         },
       });
 

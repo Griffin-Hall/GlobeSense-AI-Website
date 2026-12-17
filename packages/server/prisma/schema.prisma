@@ -18,6 +18,8 @@ model Destination {
   lng         Float
   description String   @db.Text
   imageUrl    String?  @map("image_url")
+  /// Precomputed guide: { attractions, food, hiddenGems } (see scripts/generate-city-guides.mjs)
+  guide       Json?
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 

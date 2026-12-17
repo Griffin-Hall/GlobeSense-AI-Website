@@ -300,6 +300,8 @@ export function DestinationPage() {
                 tags={tags}
                 safetyScore={destination.safety?.safetyScore}
                 dailyBudgetMid={destination.costs?.dailyBudgetMid}
+                guide={destination.guide}
+                weather={destination.weather}
                 className="min-h-[500px]"
               />
             </motion.div>

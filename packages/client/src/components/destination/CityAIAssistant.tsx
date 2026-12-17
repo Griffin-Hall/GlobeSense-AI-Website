@@ -3,6 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Send, Bot, User, Loader2, Lightbulb, Calendar, Utensils, Compass, Key } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { cn } from '@/lib/utils';
+import {
+  bestTimeToVisit,
+  formatMonthRanges,
+  type CityGuide,
+  type GuideItem,
+  type MonthWeather,
+} from '@voyage-matcher/shared';
 import { useAIConfig, getAIHeaders, PROVIDER_LABELS } from '@/hooks/useAIConfig';
 
 interface Message {
@@ -19,15 +26,51 @@ interface CityAIAssistantProps {
   tags?: string[];
   safetyScore?: number;
   dailyBudgetMid?: number;
+  /** Precomputed guide; quick prompts are answered from it instantly, without AI. */
+  guide?: CityGuide | null;
+  weather?: MonthWeather[];
   className?: string;
 }
 
 const QUICK_PROMPTS = [
-  { icon: Compass, label: 'Top attractions', prompt: 'What are the must-see attractions?' },
-  { icon: Utensils, label: 'Local food', prompt: 'What local food should I try?' },
-  { icon: Calendar, label: 'Best time', prompt: 'When is the best time to visit?' },
-  { icon: Lightbulb, label: 'Hidden gems', prompt: 'Any hidden gems or local secrets?' },
-];
+  { key: 'attractions', icon: Compass, label: 'Top attractions', prompt: 'What are the must-see attractions?' },
+  { key: 'food', icon: Utensils, label: 'Local food', prompt: 'What local food should I try?' },
+  { key: 'bestTime', icon: Calendar, label: 'Best time', prompt: 'When is the best time to visit?' },
+  { key: 'hiddenGems', icon: Lightbulb, label: 'Hidden gems', prompt: 'Any hidden gems or local secrets?' },
+] as const;
+
+type QuickKey = (typeof QUICK_PROMPTS)[number]['key'];
+
+const GUIDE_NOTE = '\n\n_Written ahead of time with AI from general knowledge. Check details before you go._';
+
+function listAnswer(intro: string, items: GuideItem[]): string {
+  return `${intro}\n\n${items.map((item) => `- **${item.name}** — ${item.why}`).join('\n')}${GUIDE_NOTE}`;
+}
+
+/** Answers a quick prompt from precomputed data, or returns null to fall back to the AI. */
+function localAnswer(
+  key: QuickKey,
+  city: string,
+  guide?: CityGuide | null,
+  weather?: MonthWeather[],
+): string | null {
+  if (key === 'bestTime') {
+    if (!weather || weather.length < 12) return null;
+    const { bestMonths, avoidMonths } = bestTimeToVisit(weather);
+    const best = weather.filter((w) => bestMonths.includes(w.month));
+    const avgTemp = Math.round(best.reduce((sum, w) => sum + w.avgTempC, 0) / best.length);
+    const avgRain = Math.round(best.reduce((sum, w) => sum + w.avgRainfallMm, 0) / best.length);
+    let text = `The most comfortable time to visit ${city} is **${formatMonthRanges(bestMonths)}**: around ${avgTemp}°C with about ${avgRain} mm of rain a month.`;
+    if (avoidMonths.length) {
+      text += ` The toughest months are **${formatMonthRanges(avoidMonths)}**.`;
+    }
+    return `${text}\n\n_Calculated from ${city}'s average monthly temperature, rainfall and sunshine; see the weather chart for details._`;
+  }
+  if (!guide) return null;
+  if (key === 'attractions') return listAnswer(`Must-see sights in ${city}:`, guide.attractions);
+  if (key === 'food') return listAnswer(`Local food and drink to try in ${city}:`, guide.food);
+  return listAnswer(`Lesser-known spots in ${city}:`, guide.hiddenGems);
+}
 
 /**
  * Calls the server AI endpoint.
@@ -81,7 +124,17 @@ async function* streamWords(fullText: string): AsyncGenerator<string> {
   }
 }
 
-export function CityAIAssistant({ city, country, continent, tags, safetyScore, dailyBudgetMid, className }: CityAIAssistantProps) {
+export function CityAIAssistant({
+  city,
+  country,
+  continent,
+  tags,
+  safetyScore,
+  dailyBudgetMid,
+  guide,
+  weather,
+  className,
+}: CityAIAssistantProps) {
   const { config, isConfigured } = useAIConfig();
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -158,6 +211,25 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
       setIsLoading(false);
     }
   }, [input, isLoading, city, country, continent, tags, safetyScore, dailyBudgetMid]);
+
+  const handleQuickPrompt = useCallback(
+    (key: QuickKey, prompt: string) => {
+      const answer = localAnswer(key, city, guide, weather);
+      if (!answer) {
+        handleSend(prompt);
+        return;
+      }
+      shouldScrollRef.current = true;
+      const now = Date.now();
+      setError(null);
+      setMessages((prev) => [
+        ...prev,
+        { id: `${now}`, role: 'user', content: prompt, timestamp: new Date() },
+        { id: `${now + 1}`, role: 'assistant', content: answer, timestamp: new Date() },
+      ]);
+    },
+    [city, guide, weather, handleSend],
+  );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -300,7 +372,7 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
       </AnimatePresence>
 
       {/* Quick prompts - only show when few messages */}
-      {messages.length <= 3 && (
+      {(messages.length <= 3 || !!guide) && (
         <motion.div 
           className="px-4 py-3 border-t border-white/[0.06]"
           initial={{ opacity: 0 }}
@@ -315,7 +387,7 @@ export function CityAIAssistant({ city, country, continent, tags, safetyScore, d
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 + i * 0.1 }}
-                onClick={() => handleSend(prompt.prompt)}
+                onClick={() => handleQuickPrompt(prompt.key, prompt.prompt)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06] px-2.5 py-1.5 text-xs text-slate-400 hover:text-white hover:bg-white/[0.06] hover:border-white/[0.1] transition-all"
               >
                 <prompt.icon className="h-3 w-3" />

@@ -45,7 +45,22 @@ export interface DestinationTag {
   tag: string;
 }
 
+export interface GuideItem {
+  name: string;
+  why: string;
+}
+
+/** Precomputed, AI-written city guide (generated once, not at request time). */
+export interface CityGuide {
+  attractions: GuideItem[];
+  food: GuideItem[];
+  hiddenGems: GuideItem[];
+  model?: string;
+  generatedAt?: string;
+}
+
 export interface DestinationDetail extends Destination {
+  guide: CityGuide | null;
   weather: DestinationWeather[];
   costs: DestinationCosts | null;
   safety: DestinationSafety | null;
