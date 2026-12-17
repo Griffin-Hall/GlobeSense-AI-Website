@@ -24,15 +24,14 @@ export async function findAndRankDestinations(
     ];
   }
 
-  const candidates = await prisma.destination.findMany({
-    where,
-    include: {
-      weather: true,
-      costs: true,
-      safety: true,
-      tags: true,
-    },
-  });
+  const include = { weather: true, costs: true, safety: true, tags: true } as const;
+  let candidates = await prisma.destination.findMany({ where, include });
+
+  // An unrecognised region (e.g. "Caribbean" from the LLM) would otherwise return nothing;
+  // rank everything instead so the user still gets results.
+  if (candidates.length === 0 && intent.region_pref) {
+    candidates = await prisma.destination.findMany({ include });
+  }
 
   const scored = candidates.map((dest) => scoreDestination(dest, intent));
 
@@ -87,7 +86,7 @@ function scoreDestination(
     continent: dest.continent,
     description: dest.description,
     imageUrl: dest.imageUrl,
-    compositeScore: computeCompositeScore(scores),
+    compositeScore: computeCompositeScore(scores, intent.safety_priority),
     scores,
     tags: dest.tags.map((t) => t.tag),
     dailyBudgetMid: dest.costs?.dailyBudgetMid ?? 0,

@@ -254,25 +254,30 @@ const SYNONYM_MAP: Record<string, string[]> = {
   urban: ['urban'],
 };
 
-const REGION_TERMS = [
-  'europe',
-  'asia',
-  'africa',
-  'north america',
-  'south america',
-  'oceania',
-  'australia',
-  'middle east',
+// Region terms map to the continent names stored on destinations, so the
+// region filter in matching.service can actually find them.
+const REGION_TERMS: Array<[pattern: string, region: string]> = [
+  ['europe|european', 'europe'],
+  ['asia|asian', 'asia'],
+  ['africa|african', 'africa'],
+  ['north america|north american', 'north america'],
+  ['south america|south american|latin america|latin american', 'south america'],
+  ['oceania|australia|australian|new zealand', 'oceania'],
 ];
 
+// "us" is deliberately excluded: it is far more often the pronoun ("take us somewhere warm").
 const COUNTRY_ALIASES: Record<string, string> = {
   canada: 'canada',
   canadian: 'canada',
   usa: 'united states',
-  us: 'united states',
+  'united states': 'united states',
+  america: 'united states',
   american: 'united states',
   uk: 'united kingdom',
+  'united kingdom': 'united kingdom',
+  britain: 'united kingdom',
   british: 'united kingdom',
+  england: 'united kingdom',
   japan: 'japan',
   japanese: 'japan',
   italy: 'italy',
@@ -289,12 +294,25 @@ const COUNTRY_ALIASES: Record<string, string> = {
   swiss: 'switzerland',
 };
 
-function inferRegionPreference(queryLower: string): string | null {
-  const regionMatch = REGION_TERMS.find((region) => queryLower.includes(region));
-  if (regionMatch) return regionMatch;
+/**
+ * True when `pattern` (a word or `a|b` alternation) appears as a whole word.
+ * Prevents substring false positives such as "museums" → "us", "photo" → "hot",
+ * "midnight" → "mid" or "skin" → "ski".
+ */
+export function hasWord(text: string, pattern: string): boolean {
+  const alternatives = pattern
+    .split('|')
+    .map((term) => term.trim().replace(/[.*+?^${}()[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
+  return new RegExp(`\\b(?:${alternatives.join('|')})\\b`, 'i').test(text);
+}
+
+export function inferRegionPreference(queryLower: string): string | null {
+  // Regions first, so "South American beaches" is not read as the United States.
+  const regionMatch = REGION_TERMS.find(([pattern]) => hasWord(queryLower, pattern));
+  if (regionMatch) return regionMatch[1];
 
   const countryMatch = Object.entries(COUNTRY_ALIASES).find(([token]) =>
-    queryLower.includes(token),
+    hasWord(queryLower, token),
   );
   return countryMatch?.[1] ?? null;
 }
@@ -303,16 +321,11 @@ function applyIntentHints(intent: ExtractedIntent, query: string): ExtractedInte
   const lower = query.toLowerCase();
   const tripStyleSet = new Set(intent.trip_styles);
 
-  if (lower.includes('culture') || lower.includes('cultural')) {
+  if (hasWord(lower, 'culture|cultural')) {
     tripStyleSet.add('cultural');
   }
 
-  if (
-    lower.includes('ski') ||
-    lower.includes('skiing') ||
-    lower.includes('snowboard') ||
-    lower.includes('snowboarding')
-  ) {
+  if (hasWord(lower, 'ski|skiing|snowboard|snowboarding')) {
     tripStyleSet.add('winter-sports');
     tripStyleSet.add('mountain');
     tripStyleSet.add('adventure');
@@ -325,34 +338,49 @@ function applyIntentHints(intent: ExtractedIntent, query: string): ExtractedInte
   };
 }
 
+const MONTH_PATTERNS = [
+  'january|jan',
+  'february|feb',
+  'march',
+  'april|apr',
+  // "may" alone is usually the verb ("I may go"), so require a travel context.
+  'in may|may trip|may vacation|may holiday|may break',
+  'june',
+  'july',
+  'august|aug',
+  'september|sept|sep',
+  'october|oct',
+  'november|nov',
+  'december|dec',
+];
+
 /**
  * Keyword-based fallback extraction when AI is unavailable.
  * Fast, reliable, and works offline.
  */
-function fallbackExtraction(query: string): ExtractedIntent {
+export function fallbackExtraction(query: string): ExtractedIntent {
   const lower = query.toLowerCase();
 
-  const budget = lower.includes('cheap') || lower.includes('budget')
+  const budget = hasWord(lower, 'cheap|budget|affordable|inexpensive')
     ? 'budget'
-    : lower.includes('luxury') || lower.includes('expensive')
+    : hasWord(lower, 'luxury|luxurious|expensive|upscale')
       ? 'luxury'
-      : lower.includes('moderate') || lower.includes('mid')
+      : hasWord(lower, 'moderate|mid|mid-range|midrange')
         ? 'mid'
         : null;
 
-  const temp_pref = lower.includes('warm') || lower.includes('hot') || lower.includes('tropical')
-    ? 'warm'
-    : lower.includes('cold') || lower.includes('snow') || lower.includes('winter') || lower.includes('ski')
-      ? 'cold'
-      : lower.includes('mild') || lower.includes('temperate')
-        ? 'mild'
-        : null;
+  const temp_pref = hasWord(lower, 'hot|scorching')
+    ? 'hot'
+    : hasWord(lower, 'warm|tropical|sunny')
+      ? 'warm'
+      : hasWord(lower, 'cold|snow|snowy|winter|ski|skiing')
+        ? 'cold'
+        : hasWord(lower, 'mild|temperate')
+          ? 'mild'
+          : null;
 
-  const monthNames = [
-    'january', 'february', 'march', 'april', 'may', 'june',
-    'july', 'august', 'september', 'october', 'november', 'december',
-  ];
-  const month = monthNames.findIndex((m) => lower.includes(m));
+  const monthIndex = MONTH_PATTERNS.findIndex((pattern) => hasWord(lower, pattern));
+  const month = monthIndex >= 0 ? monthIndex + 1 : null;
 
   // Build trip_styles from synonym map
   const tagSet = new Set<string>();
@@ -372,7 +400,7 @@ function fallbackExtraction(query: string): ExtractedIntent {
     query: query.slice(0, 50),
     budget,
     temp_pref,
-    month: month >= 0 ? month + 1 : null,
+    month,
     trip_styles_count: trip_styles.length,
     region_pref
   });
@@ -380,9 +408,9 @@ function fallbackExtraction(query: string): ExtractedIntent {
   return applyIntentHints({
     budget,
     temp_pref,
-    month: month >= 0 ? month + 1 : null,
+    month,
     trip_styles,
-    safety_priority: lower.includes('safe') ? 'high' : 'medium',
+    safety_priority: hasWord(lower, 'safe|safer|safest|safety|secure') ? 'high' : 'medium',
     duration_days: null,
     region_pref,
     vibe_description: query,
