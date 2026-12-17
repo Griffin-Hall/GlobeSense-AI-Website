@@ -4,6 +4,7 @@ import { Bot, Loader2, Send, Sparkles, User } from 'lucide-react';
 import Markdown from 'react-markdown';
 import type { DestinationDetail } from '@voyage-matcher/shared';
 import { cn } from '@/lib/utils';
+import { bestTimeToVisit, formatMonthRanges } from '@voyage-matcher/shared';
 import { getAIHeaders, useAIConfig, PROVIDER_LABELS } from '@/hooks/useAIConfig';
 
 interface Message {
@@ -32,7 +33,8 @@ function getDestinationMonthTemp(destination: DestinationDetail, month: number) 
   return destination.weather.find((entry) => entry.month === month)?.avgTempC ?? null;
 }
 
-function buildDemoComparison(destinations: DestinationDetail[], message: string) {
+/** Answers the quick prompts straight from destination data, with no AI call. */
+function buildDataComparison(destinations: DestinationDetail[], message: string) {
   const lower = message.toLowerCase();
 
   const cheapest = [...destinations]
@@ -70,6 +72,25 @@ function buildDemoComparison(destinations: DestinationDetail[], message: string)
       return 'I could not find enough safety data across these destinations yet.';
     }
     return `For safety, **${safest.city}** leads this comparison with a safety score of **${safest.safety.safetyScore}/100**.`;
+  }
+
+  if (lower.includes('balance') || lower.includes('value')) {
+    const ranked = destinations
+      .filter((destination) => destination.costs && destination.weather.length === 12)
+      .map((destination) => {
+        const comfort = Math.max(...bestTimeToVisit(destination.weather).scores);
+        const perDay = destination.costs!.dailyBudgetMid;
+        return { destination, comfort, perDay, value: comfort / Math.log(perDay + 10) };
+      })
+      .sort((a, b) => b.value - a.value);
+    if (ranked.length < 2) return 'I could not find enough weather and cost data across these destinations yet.';
+    const lines = ranked
+      .map(
+        ({ destination, comfort, perDay }) =>
+          `- **${destination.city}**: best months ${formatMonthRanges(bestTimeToVisit(destination.weather).bestMonths)}, comfort ${Math.round(comfort * 100)}/100, about $${Math.round(perDay)}/day`,
+      )
+      .join('\n');
+    return `Best weather for the money, in order:\n\n${lines}\n\nGo in the listed months to get the comfort score shown.`;
   }
 
   return `Here is a quick comparison snapshot:\n\n- **Best value**: ${cheapest?.city ?? destinations[0].city}\n- **Strongest safety profile**: ${safest?.city ?? destinations[0].city}\n- **Most balanced pick overall**: ${safest?.city ?? destinations[0].city}\n\nIf you share your month and trip style, I can rank these destinations more precisely.`;
@@ -198,6 +219,25 @@ export function CompareAIAssistant({ destinations, className }: CompareAIAssista
     [destinations, input, isLoading],
   );
 
+  const handleQuickPrompt = useCallback(
+    (prompt: string) => {
+      if (isLoading) return;
+      shouldScrollRef.current = true;
+      const now = Date.now();
+      setError(null);
+      setMessages((previous) => [
+        ...previous,
+        { id: `${now}-user`, role: 'user', content: prompt },
+        {
+          id: `${now}-assistant`,
+          role: 'assistant',
+          content: `${buildDataComparison(destinations, prompt)}\n\n_Answered instantly from our weather, cost and safety data._`,
+        },
+      ]);
+    },
+    [destinations, isLoading],
+  );
+
   return (
     <section
       className={cn(
@@ -291,7 +331,7 @@ export function CompareAIAssistant({ destinations, className }: CompareAIAssista
               <button
                 key={prompt}
                 type="button"
-                onClick={() => handleSend(prompt)}
+                onClick={() => handleQuickPrompt(prompt)}
                 className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 text-xs text-slate-300 transition-all hover:border-voyage-400/35 hover:text-white"
               >
                 {prompt}

@@ -4,6 +4,7 @@ import { useQueries } from '@tanstack/react-query';
 import { ArrowLeft, GitCompareArrows, Globe, Shield, Thermometer, Wallet, X } from 'lucide-react';
 import type { DestinationDetail } from '@voyage-matcher/shared';
 import { CompareAIAssistant } from '@/components/compare/CompareAIAssistant';
+import { CompareVerdicts } from '@/components/compare/CompareVerdicts';
 import { Badge, Button, Skeleton } from '@/components/ui';
 import { useCompareDestinations } from '@/hooks/useCompareDestinations';
 import { api } from '@/lib/api';
@@ -324,6 +325,8 @@ export function ComparePage() {
                 );
               })}
             </div>
+
+            <CompareVerdicts destinations={destinations} />
 
             {destinations.length > 0 && <CompareAIAssistant destinations={destinations} />}
           </>
