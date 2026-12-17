@@ -1,19 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/database.js';
+import { currentUser } from '../middleware/auth.js';
 import { updatePreferencesSchema } from '../validators/preferences.validator.js';
-import { UnauthorizedError } from '../utils/errors.js';
-
-async function getUserFromAuth(req: Request) {
-  const clerkId = (req as any).auth?.userId;
-  if (!clerkId) throw new UnauthorizedError();
-  const user = await prisma.user.findUnique({ where: { clerkId } });
-  if (!user) throw new UnauthorizedError('User not found');
-  return user;
-}
 
 export async function getPreferences(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await getUserFromAuth(req);
+    const user = currentUser(res);
 
     const prefs = await prisma.userPreferences.findUnique({
       where: { userId: user.id },
@@ -27,7 +19,7 @@ export async function getPreferences(req: Request, res: Response, next: NextFunc
 
 export async function updatePreferences(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await getUserFromAuth(req);
+    const user = currentUser(res);
     const data = updatePreferencesSchema.parse(req.body);
 
     const prefs = await prisma.userPreferences.upsert({
@@ -44,7 +36,7 @@ export async function updatePreferences(req: Request, res: Response, next: NextF
 
 export async function getSearchHistory(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await getUserFromAuth(req);
+    const user = currentUser(res);
 
     const history = await prisma.searchHistory.findMany({
       where: { userId: user.id },

@@ -1,11 +1,29 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/database.js';
+import { verifyWebhook } from '@clerk/express/webhooks';
+import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 
 export async function handleClerkWebhook(req: Request, res: Response, next: NextFunction) {
+  // Only accept events that carry a valid Clerk (Svix) signature. The route receives the
+  // raw body (see app.ts) because the signature is computed over the exact bytes sent.
+  const signingSecret = env.CLERK_WEBHOOK_SIGNING_SECRET;
+  if (!signingSecret) {
+    res.status(503).json({ success: false, error: 'Webhooks are not configured' });
+    return;
+  }
+
+  let event;
   try {
-    const event = req.body;
-    const eventType = event?.type;
+    event = await verifyWebhook(req, { signingSecret });
+  } catch (error) {
+    logger.warn({ error }, 'Rejected Clerk webhook with an invalid signature');
+    res.status(400).json({ success: false, error: 'Invalid webhook signature' });
+    return;
+  }
+
+  try {
+    const eventType = event.type;
 
     logger.info({ eventType }, 'Received Clerk webhook');
 

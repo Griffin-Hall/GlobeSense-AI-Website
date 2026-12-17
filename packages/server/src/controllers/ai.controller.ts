@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../utils/logger.js';
 import { env } from '../config/env.js';
+import { consumeServerAICall } from '../utils/ai-budget.js';
+import { AppError } from '../utils/errors.js';
 import {
   createCompareAssistantPrompt,
   createDestinationAssistantPrompt,
@@ -48,6 +50,14 @@ function buildLLMCall(req: Request) {
 
   if (!apiKey) {
     throw new Error('No AI key configured. Set LLM_API_KEY on server or send X-AI-API-Key.');
+  }
+
+  // Calls on the server's own key share a daily cap; a visitor's own key is not limited here.
+  if (!useUserCredentials && !consumeServerAICall()) {
+    throw new AppError(
+      429,
+      "The demo AI has reached today's limit. Add your own API key (top right) or try again tomorrow.",
+    );
   }
 
   const baseUrls: Record<string, string> = {
@@ -138,6 +148,14 @@ export async function handleAIChat(req: Request, res: Response, next: NextFuncti
       return;
     }
 
+    if (typeof message !== 'string' || message.length > env.AI_MAX_MESSAGE_CHARS) {
+      res.status(400).json({
+        success: false,
+        error: `Message must be at most ${env.AI_MAX_MESSAGE_CHARS} characters`,
+      });
+      return;
+    }
+
     const callLLM = buildLLMCall(req);
 
     // Build destination-aware system prompt
@@ -173,7 +191,7 @@ export async function handleAIChat(req: Request, res: Response, next: NextFuncti
   } catch (error) {
     logger.warn({ error }, 'AI chat failed');
     const msg = error instanceof Error ? error.message : 'AI request failed';
-    res.status(502).json({ success: false, error: msg });
+    res.status(error instanceof AppError ? error.statusCode : 502).json({ success: false, error: msg });
   }
 }
 
@@ -192,6 +210,14 @@ export async function handleAICompare(req: Request, res: Response, next: NextFun
 
     if (!message || !message.trim()) {
       res.status(400).json({ success: false, error: 'message is required' });
+      return;
+    }
+
+    if (message.length > env.AI_MAX_MESSAGE_CHARS) {
+      res.status(400).json({
+        success: false,
+        error: `Message must be at most ${env.AI_MAX_MESSAGE_CHARS} characters`,
+      });
       return;
     }
 
@@ -248,7 +274,7 @@ export async function handleAICompare(req: Request, res: Response, next: NextFun
   } catch (error) {
     logger.warn({ error }, 'AI compare failed');
     const msg = error instanceof Error ? error.message : 'AI compare request failed';
-    res.status(502).json({ success: false, error: msg });
+    res.status(error instanceof AppError ? error.statusCode : 502).json({ success: false, error: msg });
   }
 }
 
@@ -279,7 +305,7 @@ export async function handleAITest(req: Request, res: Response, next: NextFuncti
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Connection failed';
     logger.warn({ error }, 'AI API key test failed');
-    res.status(400).json({ success: false, error: msg });
+    res.status(error instanceof AppError ? error.statusCode : 400).json({ success: false, error: msg });
   }
 }
 
@@ -292,8 +318,8 @@ export async function handleAITest(req: Request, res: Response, next: NextFuncti
 export async function handleAIIntent(req: Request, res: Response, next: NextFunction) {
   try {
     const { query } = req.body;
-    if (!query) {
-      res.status(400).json({ success: false, error: 'query is required' });
+    if (!query || typeof query !== 'string' || query.length > 500) {
+      res.status(400).json({ success: false, error: 'query is required (max 500 characters)' });
       return;
     }
 

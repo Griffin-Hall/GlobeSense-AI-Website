@@ -37,11 +37,23 @@ const envSchema = z.object({
   OPENAI_API_KEY: z.string().min(1).optional(),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
 
+  // Accounts (Clerk). Leave unset to run without sign-in; account routes then return 503.
+  CLERK_SECRET_KEY: z.string().min(1).optional(),
+  CLERK_PUBLISHABLE_KEY: z.string().min(1).optional(),
+  CLERK_WEBHOOK_SIGNING_SECRET: z.string().min(1).optional(),
+
   // Rate limits (per IP)
   RATE_LIMIT_GENERAL_PER_MIN: z.coerce.number().default(100),
   RATE_LIMIT_SEARCH_PER_MIN: z.coerce.number().default(10),
   RATE_LIMIT_AI_PER_MIN: z.coerce.number().default(20),
   RATE_LIMIT_AI_TEST_PER_MIN: z.coerce.number().default(6),
+
+  // Hard daily cap on AI calls billed to the server's own key (all visitors combined).
+  // Calls made with a visitor's own key do not count.
+  AI_SERVER_KEY_DAILY_LIMIT: z.coerce.number().int().nonnegative().default(300),
+
+  // Longest chat / compare message accepted, in characters.
+  AI_MAX_MESSAGE_CHARS: z.coerce.number().int().positive().default(1000),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -59,6 +71,7 @@ try {
     LLM_MODEL: env.LLM_MODEL,
     OLLAMA_CONFIGURED: !(env.LLM_API_KEY || env.OPENAI_API_KEY), // Will use Ollama as fallback
     CLIENT_URL: env.CLIENT_URL,
+    ACCOUNTS_ENABLED: !!(env.CLERK_SECRET_KEY && env.CLERK_PUBLISHABLE_KEY),
   });
 } catch (error) {
   if (error instanceof z.ZodError) {
@@ -70,3 +83,6 @@ try {
 }
 
 export { env };
+
+/** Sign-in is available only when both Clerk keys are configured. */
+export const accountsEnabled = !!(env.CLERK_SECRET_KEY && env.CLERK_PUBLISHABLE_KEY);

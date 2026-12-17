@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fallbackExtraction, hasWord, inferRegionPreference } from './intent.service.js';
-import { computeCompositeScore } from '../utils/scoring.js';
+
+// The modules below read env at import time; no database is touched by these tests.
+process.env.DATABASE_URL ??= 'postgresql://test@localhost:1/test';
+const { fallbackExtraction, hasWord, inferRegionPreference } = await import('./intent.service.js');
+const { computeCompositeScore } = await import('../utils/scoring.js');
 
 test('words inside other words do not trigger a region', () => {
   for (const query of [

@@ -3,6 +3,7 @@ import { intentSchema } from '../validators/search.validator.js';
 import { logger } from '../utils/logger.js';
 import { llmClient } from './llm.client.js';
 import { ollamaClient } from './ollama.client.js';
+import { consumeServerAICall } from '../utils/ai-budget.js';
 import type { ExtractedIntent } from '@voyage-matcher/shared';
 
 /**
@@ -21,7 +22,8 @@ export async function extractIntent(query: string): Promise<ExtractedIntent> {
   let methodUsed: 'hosted-llm' | 'ollama' | 'fallback' = 'fallback';
 
   // Try 1: Hosted LLM API (OpenAI-compatible)
-  if (llmClient.isConfigured()) {
+  // Over the daily cap, skip the paid API and use the free fallbacks below.
+  if (llmClient.isConfigured() && consumeServerAICall()) {
     try {
       const prompt = INTENT_EXTRACTION_PROMPT.replace('{query}', query);
       
